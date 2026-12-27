@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.pyc
+baseline_theme/
+raw_assets/
+build/
+qa_captures/
+dist/
+device_profile.json
+cocoon-laser-circuit.json
+silk_ids.json
+*.key
+*.pem
+*.log
