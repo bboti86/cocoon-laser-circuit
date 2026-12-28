@@ -97,6 +97,42 @@ def make_theme_json(
     return base
 
 
+def apply_icon_variant(
+    sf_root: Path,
+    variant_webp_dir: Path,
+    aliases: dict[str, str],
+    builtin_aliases: dict[str, str],
+) -> int:
+    """Override platform icon.webp files in sf_root and mirror matching aliases."""
+    overridden: set[str] = set()
+    replaced = 0
+    for src_webp in sorted(variant_webp_dir.glob("*/icon.webp")):
+        pid = src_webp.parent.name
+        dst = sf_root / "by_platform" / pid / "icon.webp"
+        if dst.parent.is_dir():
+            shutil.copy2(src_webp, dst)
+            overridden.add(pid)
+            replaced += 1
+    for alias_id, src_id in aliases.items():
+        if src_id in overridden:
+            src_icon = sf_root / "by_platform" / src_id / "icon.webp"
+            dst_icon = sf_root / "by_platform" / alias_id / "icon.webp"
+            if src_icon.is_file() and dst_icon.parent.is_dir():
+                shutil.copy2(src_icon, dst_icon)
+                replaced += 1
+    for dst_rel, src_rel in builtin_aliases.items():
+        src_clean = src_rel.removeprefix("smart_folders/")
+        dst_clean = dst_rel.removeprefix("smart_folders/")
+        src_pid = src_clean.removeprefix("by_platform/") if src_clean.startswith("by_platform/") else None
+        if src_pid and src_pid in overridden:
+            src_icon = sf_root / src_clean / "icon.webp"
+            dst_icon = sf_root / dst_clean / "icon.webp"
+            if src_icon.is_file() and dst_icon.parent.is_dir():
+                shutil.copy2(src_icon, dst_icon)
+                replaced += 1
+    return replaced
+
+
 def write_json(path: Path, data: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
@@ -124,6 +160,12 @@ def main() -> int:
     silk_id_map: dict[str, str] = {}
     if args.silk_ids is not None:
         silk_id_map = json.loads(args.silk_ids.read_text(encoding="utf-8"))
+
+    profile = json.loads((PROJECT_ROOT / "device_profile.json").read_text(encoding="utf-8"))
+    platform_aliases: dict[str, str] = dict(profile.get("platform_aliases", {}))
+    builtin_aliases: dict[str, str] = dict(profile.get("builtin_aliases", {}))
+    icon_var_root = BUILD_ROOT / "icon_variants"
+    has_icon_variants = (icon_var_root / "hardware").is_dir() and (icon_var_root / "logo").is_dir()
 
     stage_root = BUILD_ROOT / "release_stage" / f"v{args.version}"
     if args.clean and stage_root.exists():
@@ -179,6 +221,15 @@ def main() -> int:
             q = args.hero_quality if p.name == "hero.png" else args.asset_quality
             conv_jobs.append((p, dst_v / rel.with_suffix(".webp"), q))
 
+        # Selectable icon variants (Hardware & Logo) -> WebP
+        if has_icon_variants:
+            for style in ("hardware", "logo"):
+                iv_src = icon_var_root / style / v
+                iv_dst = stage_root / f"icon_variants_{style}_{v}"
+                if iv_src.is_dir():
+                    for p in sorted(iv_src.glob("*/icon.png")):
+                        conv_jobs.append((p, iv_dst / p.parent.name / "icon.webp", args.asset_quality))
+
     # Pods conversion
     pods_stage = stage_root / "extras_pods"
     for v in ("oled", "light"):
@@ -228,28 +279,72 @@ def main() -> int:
         wroot = variant_webp_roots[v]
         refs: list[dict[str, str]] = []
 
-        # 2a. Smart Folders pack
-        sf_key = f"laser-circuit-{v}-smart-folders"
-        sf_id = silk_id_map.get(sf_key, sf_key)
-        stage_src = stage_root / "silk" / sf_key
-        shutil.copytree(wroot / "smart_folders", stage_src / "smart_folders")
-        shutil.copy2(wroot / "preview.png", stage_src / "preview.png")
-        sf_cnt = sum(1 for p in (stage_src / "smart_folders").rglob("*") if p.is_file())
-        write_json(
-            stage_src / "metadata.json",
-            {
-                "id": sf_id,
-                "name": f"Laser Circuit {label} - Smart Folders",
-                "author": args.author,
-                "category": "smart_folders",
-                "version": args.version,
-                "description": f"74 Smart Folders (7 built-in + 49 platforms + 18 aliases) with pixel-locked PCB hero borders, orbiting laser sparks, redesigned PS2, and Cyber Crown Favorites (Full WebP).",
-                "file_count": sf_cnt,
-                "settings": None,
-            },
-        )
-        _record("silk", out_root / "silk" / f"{sf_key}.zip", "metadata.json")
-        refs.append({"id": sf_id, "name": f"Laser Circuit {label} - Smart Folders", "category": "smart_folders", "version": args.version})
+        # 2a. Smart Folders pack(s) — Hardware & Logo variants when available
+        if has_icon_variants:
+            for style, style_label, style_desc in (
+                (
+                    "hardware",
+                    "Hardware",
+                    "physical consoles/cabinets/controllers (GameCube, Dreamcast, Saturn, PS1, Xbox, Xbox 360, Amiga 500, FBNeo candy-cab)",
+                ),
+                (
+                    "logo",
+                    "Logo",
+                    "iconic brand symbols & laser-carved monogram crests across 35 platforms (Switch, N64, GBA, SNES, PS2, Atari, DOS, C64, etc.)",
+                ),
+            ):
+                sf_key = f"laser-circuit-{v}-smart-folders-{style}"
+                sf_id = silk_id_map.get(sf_key, sf_key)
+                stage_src = stage_root / "silk" / sf_key
+                shutil.copytree(wroot / "smart_folders", stage_src / "smart_folders")
+                rep_cnt = apply_icon_variant(
+                    stage_src / "smart_folders",
+                    stage_root / f"icon_variants_{style}_{v}",
+                    platform_aliases,
+                    builtin_aliases,
+                )
+                print(f"[icon-var] {sf_key}: applied {rep_cnt} icon overrides (incl. aliases)", flush=True)
+                sf_prev = QA_DIR / ("qa_collage_icons_hardware.png" if style == "hardware" else "qa_collage_icons_logo_1.png")
+                shutil.copy2(sf_prev if sf_prev.is_file() else wroot / "preview.png", stage_src / "preview.png")
+                sf_cnt = sum(1 for p in (stage_src / "smart_folders").rglob("*") if p.is_file())
+                write_json(
+                    stage_src / "metadata.json",
+                    {
+                        "id": sf_id,
+                        "name": f"Laser Circuit {label} - Smart Folders ({style_label})",
+                        "author": args.author,
+                        "category": "smart_folders",
+                        "version": args.version,
+                        "description": f"74 Smart Folders ({style_label} Icon Edition: {style_desc}) with pixel-locked PCB hero borders, orbiting laser sparks, redesigned PS2, and Cyber Crown Favorites (Full WebP).",
+                        "file_count": sf_cnt,
+                        "settings": None,
+                    },
+                )
+                _record("silk", out_root / "silk" / f"{sf_key}.zip", "metadata.json")
+                if style == "hardware":
+                    refs.append({"id": sf_id, "name": f"Laser Circuit {label} - Smart Folders (Hardware)", "category": "smart_folders", "version": args.version})
+        else:
+            sf_key = f"laser-circuit-{v}-smart-folders"
+            sf_id = silk_id_map.get(sf_key, sf_key)
+            stage_src = stage_root / "silk" / sf_key
+            shutil.copytree(wroot / "smart_folders", stage_src / "smart_folders")
+            shutil.copy2(wroot / "preview.png", stage_src / "preview.png")
+            sf_cnt = sum(1 for p in (stage_src / "smart_folders").rglob("*") if p.is_file())
+            write_json(
+                stage_src / "metadata.json",
+                {
+                    "id": sf_id,
+                    "name": f"Laser Circuit {label} - Smart Folders",
+                    "author": args.author,
+                    "category": "smart_folders",
+                    "version": args.version,
+                    "description": f"74 Smart Folders (7 built-in + 49 platforms + 18 aliases) with pixel-locked PCB hero borders, orbiting laser sparks, redesigned PS2, and Cyber Crown Favorites (Full WebP).",
+                    "file_count": sf_cnt,
+                    "settings": None,
+                },
+            )
+            _record("silk", out_root / "silk" / f"{sf_key}.zip", "metadata.json")
+            refs.append({"id": sf_id, "name": f"Laser Circuit {label} - Smart Folders", "category": "smart_folders", "version": args.version})
 
         # 2b. Icon Overlays pack (60 badged platform dirs, overlay.webp + mask.png, NO default/)
         ov_key = f"laser-circuit-{v}-icon-overlays"
@@ -315,7 +410,12 @@ def main() -> int:
                 "version": "1.0",
                 "description": f"Instrumental sci-fi industrial background music generated with Google Lyria 4 for Laser Circuit {label}.",
                 "file_count": mus_cnt,
-                "settings": None,
+                "settings": {
+                    "music_mode": "PLAYLIST",
+                    "music_playlist": "music/track.mp3",
+                    "music_playback_mode": "IN ORDER",
+                    "music_time_schedule": "",
+                },
             },
         )
         _record("silk", out_root / "silk" / f"{mus_key}.zip", "metadata.json")
@@ -331,11 +431,27 @@ def main() -> int:
         _record("silk", out_root / "silk" / f"{th_key}.zip", "theme.json")
 
         # 3. Build Scenario B (Standalone offline All-in-One + Static-Lite)
-        aio_name = f"laser-circuit-{v}-v{args.version}-all-in-one"
-        stage_src = stage_root / "standalone" / aio_name
-        shutil.copytree(wroot, stage_src)
-        write_json(stage_src / "theme.json", make_theme_json(v, args.author, args.version, animated=True, asset_refs=None))
-        _record("standalone", out_root / "standalone" / f"{aio_name}.zip", "theme.json")
+        if has_icon_variants:
+            for style, style_label in (("hardware", "Hardware"), ("logo", "Logo")):
+                aio_name = f"laser-circuit-{v}-v{args.version}-{style}-all-in-one"
+                stage_src = stage_root / "standalone" / aio_name
+                shutil.copytree(wroot, stage_src)
+                apply_icon_variant(
+                    stage_src / "smart_folders",
+                    stage_root / f"icon_variants_{style}_{v}",
+                    platform_aliases,
+                    builtin_aliases,
+                )
+                tj = make_theme_json(v, args.author, args.version, animated=True, asset_refs=None)
+                tj["name"] = f"{tj['name']} ({style_label} Icons)"
+                write_json(stage_src / "theme.json", tj)
+                _record("standalone", out_root / "standalone" / f"{aio_name}.zip", "theme.json")
+        else:
+            aio_name = f"laser-circuit-{v}-v{args.version}-all-in-one"
+            stage_src = stage_root / "standalone" / aio_name
+            shutil.copytree(wroot, stage_src)
+            write_json(stage_src / "theme.json", make_theme_json(v, args.author, args.version, animated=True, asset_refs=None))
+            _record("standalone", out_root / "standalone" / f"{aio_name}.zip", "theme.json")
 
         lite_name = f"laser-circuit-{v}-v{args.version}-static-lite"
         stage_src = stage_root / "standalone" / lite_name
@@ -409,19 +525,23 @@ Author: **`{args.author}`**
 
 ## Highlights
 - **Dual Mirrored Variants:** True `#000000` OLED Black & crisp Alabaster Light White.
+- **NEW — Selectable Hardware & Logo Smart Folder Icon Packs:** Two consistent grid-icon editions per variant (while keeping the same pixel-locked Heroes & wordmark Logos):
+  - **Hardware Edition:** Physical consoles, computers, & arcade cabinets (`GameCube`, `Dreamcast`, `Saturn`, `PS1`, `Xbox`, `Xbox 360`, `Amiga 500`, `FBNeo` candy-cab) + classic controllers; zero mixed brand logos.
+  - **Logo Edition:** Iconic brand symbols & razor-sharp monogram crests across 35 platforms (`Switch` Joy-Con snap mark, 3D `N64` N-cube, `SNES` 4-button diamond, `Game Gear` triad ovals, `WonderSwan` origami swan, `C=`, `C:\\>`, `GBA`, `PS2`, `PS3`, `PSP`, `VITA`, Atari Fuji crests, and more).
 - **Full WebP Optimization:** Smart Folders (`hero.webp`, `icon.webp`, `logo.webp`), overlays (`overlay.webp` + tiny `mask.png`), and static wallpapers (`external.webp`, `main.webp`) verified live on AYN Thor — **~75–85% smaller** with zero visible quality loss.
 - **Seamless 30 FPS Animated Wallpapers:** Dual-screen H.264 loops (`external.mp4` + `main.mp4`, ~1.4–2.0 MiB each) with trace-masked current waves, 8 comet pulse dots, and 2 orbiting laser beams.
 - **Pixel-Locked Hero Borders + Orbiting Sparks:** Every Smart Folder hero (56 unique + 18 aliases) and Pod hero shares the exact same outer PCB frame with moving sparks/beams.
 - **60 Chamfered Per-Platform Corner Badges:** Delivered cleanly as standalone modular packs (no shadowing `default/` folder).
-- **Custom Sci-Fi Industrial Audio:** Google Lyria 4 instrumental BGM + all 22 official Cocoon UI SFX per variant.
-- **Redesigned PS2 & Cyber Crown Favorites:** DualShock 2 + horizontal PS2 monolith, `alt1_crown` active (4 alternates in `extras/`), plus 7 matching **Cocoon Pod icons & heroes** in `extras/`.
+- **Custom Sci-Fi Industrial Audio:** Google Lyria 4 instrumental BGM (with built-in `"settings"` playlist block in `metadata.json`) + all 22 official Cocoon UI SFX per variant.
+- **Redesigned PS2 & Cyber Crown Favorites:** DualShock 2 + horizontal PS2 monolith, `alt1_crown` active (4 alternates in `extras/`), plus 7 matching **Cocoon Pod icons, heroes & wordmark logos** in `extras/`.
 
 ## Bundle Inventory
 {table_md}
 
 ## Silk Pod Upload Guide (2-Step Linking)
-1. Sign in at [cocoon-shell.com](https://cocoon-shell.com) and upload the **4 modular packs per variant first**:
-   - `silk/laser-circuit-{{oled,light}}-smart-folders.zip`
+1. Sign in at [cocoon-shell.com](https://cocoon-shell.com) and upload the modular packs per variant first:
+   - `silk/laser-circuit-{{oled,light}}-smart-folders-hardware.zip`
+   - `silk/laser-circuit-{{oled,light}}-smart-folders-logo.zip`
    - `silk/laser-circuit-{{oled,light}}-icon-overlays.zip`
    - `silk/laser-circuit-{{oled,light}}-sounds.zip`
    - `silk/laser-circuit-{{oled,light}}-music.zip`
@@ -429,10 +549,10 @@ Author: **`{args.author}`**
    ```bash
    .venv/bin/python scripts/package_release.py --author {args.author} --version {args.version} --silk-ids silk_ids.json
    ```
-3. Upload the freshly linked `silk/laser-circuit-{{oled,light}}-theme.zip` Core Themes last!
+3. Upload the freshly linked `silk/laser-circuit-{{oled,light}}-theme.zip` Core Themes last! (Defaults to the Hardware pack; switch freely between **Hardware** and **Logo** in **Settings → Personalization → Themes → Smart folder icons**.)
 
 ## Standalone Sideloading (`Import ZIP`)
-Transfer `standalone/laser-circuit-oled-v{args.version}-all-in-one.zip` (or `light`, or `static-lite` for static `.webp` wallpapers) to your handheld and open **Cocoon Settings → Personalization → Theme → Import ZIP**.
+Transfer `standalone/laser-circuit-oled-v{args.version}-hardware-all-in-one.zip` or `...-logo-all-in-one.zip` (or `light`, or `static-lite` for static `.webp` wallpapers) to your handheld and open **Cocoon Settings → Personalization → Theme → Import ZIP**.
 
 ## Applying Pod Icons
 Unzip `extras/laser-circuit-pod-icons-and-heroes.zip` and follow `HOW_TO_APPLY_PODS.txt`.

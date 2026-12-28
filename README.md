@@ -1,4 +1,4 @@
-# Laser Circuit — Dual-Variant Cocoon Shell Theme (v1.3.0)
+# Laser Circuit — Dual-Variant Cocoon Shell Theme (v1.4.0)
 
 Author: **`bboti86`** · Target: **Cocoon Shell (`rip.moth.cocoonshell`)** · Dual-screen tuned for **AYN Thor (`1920×1080` + `1240×1080`)**
 
@@ -14,31 +14,42 @@ A precision-engineered PCB / laser-carved electric circuit theme in two mirrored
 - **Dual Mirrored Variants:**
   - **OLED Black:** Pure `#000000` background with Electric Cyan (`#00F0FF`), Hot Magenta (`#FF00AA`), and Laser Orange (`#FF6B00`) accents.
   - **Alabaster Light:** Crisp `#F8F9FA` surface with Iridescent Cyan (`#0099CC`), Coral Magenta (`#E11D74`), and Amber (`#EA580C`) traces.
+- **Selectable Hardware & Logo Smart Folder Icon Editions (`v1.4.0`):** Choose a fully consistent grid icon style per variant (keeping identical pixel-locked Heroes & wordmark Logos):
+  - **Hardware Edition:** Physical consoles, computers, & arcade cabinets (`GameCube`, `Dreamcast`, `Saturn`, `PS1`, `Xbox`, `Xbox 360`, `Amiga 500`, `FBNeo` candy-cab) + classic controllers; zero mixed brand logos.
+  - **Logo Edition:** Iconic brand symbols & laser-carved monogram crests across 35 platforms (`Switch` Joy-Con mark, 3D `N64` N-cube, `SNES` 4-button diamond, `Game Gear` triad ovals, `WonderSwan` origami swan, `C=`, `C:\>`, `GBA`, `PS2`, `PS3`, `PSP`, `VITA`, Atari Fuji crests, etc.).
+- **Redesigned Heroes & Icons (`v1.4.0`):** DualShock 3 + curved-top horizontal **PS3**, Play-button + dashed standby ring **Unplayed**, rounded-square tile + launch arrow **Shortcut**, and hardware-based **GameCube / Saturn / Dreamcast / Amiga / Xbox / Xbox 360** hero banners.
 - **Full WebP Optimization:** ~75–85% smaller than raw PNGs with live verification on AYN Thor (`hero.webp`, `icon.webp`, `logo.webp`, `overlay.webp` + tiny `mask.png`, static `external.webp` / `main.webp`).
 - **Seamless 30 FPS Animated Video Wallpapers:** Dual-screen H.264 High@L4.1 loops (`external.mp4` `1920×1080` + `main.mp4` `1240×1080`) with trace-masked current waves, 8 comet pulse dots, and 2 orbiting laser beams.
 - **74 Pixel-Locked Smart Folders:** 7 built-in + 49 platforms + 18 aliases — every hero shares the exact canonical outer PCB frame with moving laser sparks. Includes redesigned **DualShock 2 + horizontal PS2** and **Cyber Crown Favorites** (`alt1_crown` active + 4 alternates in `extras`).
 - **60 Chamfered Per-Platform Corner-Badge Icon Overlays:** Delivered cleanly as standalone modular packs with no shadowing `default/` folder.
-- **Custom Sci-Fi Industrial Audio:** Instrumental background music generated with Google Lyria 4 (`music/track.mp3`) plus all 22 synthesized 44.1 kHz stereo WAV UI SFX.
+- **Custom Sci-Fi Industrial Audio:** Instrumental background music generated with Google Lyria 4 (`music/track.mp3`, including built-in `"settings"` playlist block in `metadata.json`) plus all 22 synthesized 44.1 kHz stereo WAV UI SFX.
 - **7 Matching Cocoon Pod Assets (`extras`):** `silk`, `flutter`, `leaflet`, `log`, `picnic`, `settings`, and `random` (`icon.webp`, border-locked `hero.webp`, and name-only stylized wordmark `logo.webp`).
 
-## Download & Install (`v1.3.0`)
+## Hardware vs. Logo Folder Icon Editions
 
-Grab the prebuilt packages from [**GitHub Releases — v1.3.0**](https://github.com/bboti86/cocoon-laser-circuit/releases/tag/v1.3.0):
+| Hardware Edition (`8` replaced logo systems) | Logo Edition — 1/2 (`3DS`–`NDS`) | Logo Edition — 2/2 (`NEOGEO`–`WONDERSWANCOLOR`) |
+| :---: | :---: | :---: |
+| ![Hardware Edition Icons](docs/icons_hardware.webp) | ![Logo Edition Icons 1/2](docs/icons_logo_1.webp) | ![Logo Edition Icons 2/2](docs/icons_logo_2.webp) |
+
+## Download & Install (`v1.4.0`)
+
+Grab the prebuilt packages from [**GitHub Releases — v1.4.0**](https://github.com/bboti86/cocoon-laser-circuit/releases/tag/v1.4.0):
 
 ### Option A: Standalone Sideload (`Import ZIP`, fastest)
-1. Download from Release `v1.3.0`:
-   - Full animated themes: `laser-circuit-oled-v1.3.0-all-in-one.zip` or `laser-circuit-light-v1.3.0-all-in-one.zip`
-   - Lightweight static wallpapers only: `laser-circuit-oled-v1.3.0-static-lite.zip` or `laser-circuit-light-v1.3.0-static-lite.zip`
+1. Download from Release `v1.4.0`:
+   - Full animated themes (**Hardware Edition**): `laser-circuit-oled-v1.4.0-hardware-all-in-one.zip` or `laser-circuit-light-v1.4.0-hardware-all-in-one.zip`
+   - Full animated themes (**Logo Edition**): `laser-circuit-oled-v1.4.0-logo-all-in-one.zip` or `laser-circuit-light-v1.4.0-logo-all-in-one.zip`
+   - Lightweight static wallpapers only: `laser-circuit-oled-v1.4.0-static-lite.zip` or `laser-circuit-light-v1.4.0-static-lite.zip`
 2. Transfer the ZIP to your handheld.
 3. Open **Cocoon Settings → Personalization → Theme → Import ZIP**.
 
 ### Option B: Modular Packs (Silk Pod compatible)
-Download the matching 5 modular ZIPs per variant (`smart-folders`, `icon-overlays`, `sounds`, `music`, and core `theme`), or link them to Silk-assigned IDs with `scripts/package_release.py --silk-ids silk_ids.json`. See [RELEASE_NOTES.md](RELEASE_NOTES.md) for the exact inventory and 2-step Silk Pod upload guide.
+Download the matching modular ZIPs per variant (`smart-folders-hardware`, `smart-folders-logo`, `icon-overlays`, `sounds`, `music`, and core `theme`), or link them to Silk-assigned IDs with `scripts/package_release.py --silk-ids silk_ids.json`. See [RELEASE_NOTES.md](RELEASE_NOTES.md) for the exact inventory and 2-step Silk Pod upload guide.
 
 ### Option C: Extras
 - `laser-circuit-pod-icons-and-heroes.zip` — unzip and follow `HOW_TO_APPLY_PODS.txt` to style Cocoon Pod tiles manually.
 - `laser-circuit-favorites-alternatives.zip` — 4 alternate Favorites icons, heroes, and logos.
-- `SHA256SUMS.txt` — SHA-256 checksums for all 16 release ZIPs.
+- `SHA256SUMS.txt` — SHA-256 checksums for all 20 release ZIPs.
 
 ## Recommended Cocoon Shell Settings
 
@@ -85,6 +96,6 @@ cp .env.example .env   # add your own GEMINI_API_KEY and THOR_ADB_TARGET (gitign
 - `package_themes.py` / `package_release.py` — Builds local test bundles and the full Scenario C WebP release suite with checksums and release notes.
 
 ## Documentation & Credits
-- [RELEASE_NOTES.md](RELEASE_NOTES.md) — v1.3.0 inventory, Silk Pod linking steps, and sideloading instructions.
+- [RELEASE_NOTES.md](RELEASE_NOTES.md) — v1.4.0 inventory, Silk Pod linking steps, and sideloading instructions.
 - [CREDITS.md](CREDITS.md) — AI provenance disclosure and trademark notice.
 - [SHA256SUMS.txt](SHA256SUMS.txt) — Integrity checksums for all release ZIPs.

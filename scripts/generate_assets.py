@@ -43,7 +43,7 @@ BUILTIN_MOTIFS: dict[str, tuple[str, str]] = {
     ),
     "unplayed": (
         "UNPLAYED",
-        "sealed isometric discovery prism cube with glowing corner seam nodes waiting to unlock",
+        "iconic crisp futuristic right-pointing Play-Button triangle emblem suspended cleanly inside a sleek open segmented dashed circular standby ring (signifying an untouched game waiting to be played) accented by a sharp glowing molten-gold discovery sparkle star on the upper-right rim (pure Play triangle inside dashed standby ring ONLY, NO cube, NO box, NO text, NO numbers)",
     ),
     "newly_added": (
         "NEWLY ADDED",
@@ -140,7 +140,7 @@ PLATFORM_MOTIFS: dict[str, tuple[str, str]] = {
     # Additional Sony
     "ps3": (
         "PS3",
-        "curved sleek monolithic console tower silhouette accented by sweeping parallel laser circuit bus streaks and deep cobalt-cyan glow",
+        "unmistakable DualShock 3 wireless twin-analog-stick gamepad controller in the foreground (sculpted rounded dual handgrips, twin lower analog sticks, left cross D-pad, right four-button diamond of glowing triangle, circle, cross, and square, small central circular home button node, blank smooth curved triggers) paired cleanly in front of the iconic PlayStation 3 curved-top horizontal console monolith with gently arched convex top housing etched cleanly with pure geometric PCB circuit traces, crisp recessed front slot-loading Blu-ray disc lip, chrome-accent front trim strip, and subtle glowing cobalt-cyan and hot-magenta touch power/eject indicators (NO embossed text, NO sideways logo, NO vertical standing slab)",
     ),
     "psvita": (
         "PS VITA",
@@ -260,7 +260,7 @@ PLATFORM_MOTIFS: dict[str, tuple[str, str]] = {
     ),
     "shortcut": (
         "SHORTCUTS",
-        "sleek futuristic curved launch-arrow warp portal and hyper-link node emblem radiating sharp 45-degree cyan and magenta laser circuit traces",
+        "unmistakable universal app-shortcut symbol: a sleek chamfered rounded-square frame box with an open top-right corner and a bold, sweeping curved launch-shortcut arrow arching decisively up and outward toward the upper-right corner (the classic external-link shortcut arrow breaking cleanly out of a square app tile), sculpted from razor-sharp electric cyan (#00F0FF), hot magenta (#FF00AA), and laser-gold (#FF6B00) 45-degree PCB circuit traces (clean curved shortcut arrow exiting a square box ONLY, NO keyhole, NO vertical rocket, NO text)",
     ),
 }
 
@@ -315,6 +315,219 @@ POD_MOTIFS: dict[str, tuple[str, str]] = {
     "random": (
         "RANDOM",
         "sleek isometric three-dimensional gaming die cube sculpted from razor-sharp neon circuit edges with glowing geometric pip dots",
+    ),
+}
+
+HARDWARE_ICON_OVERRIDES: dict[str, tuple[str, str]] = {
+    "gc": (
+        "GAMECUBE",
+        "iconic compact square Nintendo GameCube home console cube in crisp three-quarter isometric view with prominent circular top disc lid, rear carry handle bar, four front controller ports, and dual memory card slots",
+    ),
+    "dreamcast": (
+        "DREAMCAST",
+        "iconic compact slanted-top square Sega Dreamcast home console deck in clean three-quarter view with raised circular CD-ROM lid, twin side-edge power and open buttons, small front triangular LED accent, and four front controller ports",
+    ),
+    "saturn": (
+        "SATURN",
+        "iconic sleek wide Sega Saturn home console deck in crisp three-quarter view with prominent central circular CD-ROM hatch, twin slanted oval power and reset buttons, sculpted ribbed rear vents, and dual front controller ports",
+    ),
+    "psx": (
+        "PSX",
+        "iconic classic boxy PlayStation 1 original home console deck in clean three-quarter view with prominent central circular CD-ROM lid, flanking round power and lid-open buttons, rear ribbed vents, and twin front controller and memory card bays",
+    ),
+    "xbox": (
+        "XBOX",
+        "iconic chunky original Xbox home console monolith in crisp three-quarter view featuring its unmistakable deep beveled X-shaped top housing contour, central round jewel medallion, and four front controller ports",
+    ),
+    "xbox360": (
+        "XBOX 360",
+        "iconic sleek concave-waisted vertical Xbox 360 console tower in clean three-quarter view with a prominent glowing circular segmented power ring button, curved disc tray bezel, and dual front memory unit slots",
+    ),
+    "amiga": (
+        "AMIGA",
+        "iconic sleek wedge-shaped Amiga 500 home computer keyboard deck in clean three-quarter view with classic retro angled keycap rows, numeric keypad, side 3.5-inch floppy disk slot, and glowing power LED bars",
+    ),
+    "fbneo": (
+        "FINALBURN NEO",
+        "iconic compact Japanese candy-cab upright arcade cabinet in clean three-quarter view featuring a curved CRT screen frame, glowing top marquee header, and twin-player six-button ball-top joystick control deck",
+    ),
+}
+
+LOGO_ICON_OVERRIDES: dict[str, tuple[str, str, str | None]] = {
+    "snes": (
+        "SNES",
+        "iconic slanted four-button Super Famicom and SNES diamond emblem featuring four glowing circular gems in electric cyan, hot magenta, laser-gold, and ultraviolet set inside twin angled parallel pill-slot circuit bars",
+        None,
+    ),
+    "nes": (
+        "NES",
+        "iconic chamfered retro-futuristic horizontal racing-pill emblem displaying ONLY the bold interlocking geometric circuit monogram 'NES' with razor-sharp 45-degree laser traces",
+        "NES",
+    ),
+    "gba": (
+        "GBA",
+        "sleek horizontal aerodynamic bevelled wing-crest chevron displaying ONLY the bold futuristic interlocking circuit monogram 'GBA' etched in electric cyan, hot magenta, and laser-gold PCB traces",
+        "GBA",
+    ),
+    "gb": (
+        "GAME BOY",
+        "clean tilted diagonal retro-futuristic pill badge displaying ONLY the bold italicized geometric circuit monogram 'GB' with subtle dot-matrix laser accents",
+        "GB",
+    ),
+    "gbc": (
+        "GAME BOY COLOR",
+        "sleek prismatic split-spectrum angular emblem displaying ONLY the bold geometric circuit monogram 'GBC' accented by cyan, magenta, laser-gold, and ultraviolet prism traces",
+        "GBC",
+    ),
+    "nds": (
+        "NINTENDO DS",
+        "iconic twin stacked floating dual-square display frame symbol paired cleanly with the bold geometric circuit monogram 'DS'",
+        "DS",
+    ),
+    "3ds": (
+        "NINTENDO 3DS",
+        "iconic layered stereoscopic triple-depth floating prism crest displaying ONLY the bold futuristic circuit monogram '3DS'",
+        "3DS",
+    ),
+    "n64": (
+        "NINTENDO 64",
+        "iconic bold three-dimensional isometric four-pillar architectural 'N' cube emblem with intersecting vertical columns and diagonal laser-carved circuit bridges in electric cyan, hot magenta, laser-gold, and ultraviolet (pure geometric 3D N cube ONLY, NO controller)",
+        "N",
+    ),
+    "wii": (
+        "WII",
+        "sleek minimalist luminous cyber emblem displaying ONLY the smooth rounded-geometric circuit wordmark 'Wii' accented by twin subtle glowing wireless sensor dot nodes",
+        "Wii",
+    ),
+    "wiiu": (
+        "WII U",
+        "iconic sleek rounded-frame circuit emblem displaying ONLY 'Wii U' with the bold 'U' housed cleanly inside a glowing chamfered capsule outline",
+        "Wii U",
+    ),
+    "switch": (
+        "NINTENDO SWITCH",
+        "iconic symmetrical twin rounded-rectangle detachable controller-pair snap symbol (left solid-outline vertical half with upper circular joystick node, right mirror-inverted vertical half with lower circular joystick node, crisp narrow central vertical split gap) glowing in electric cyan on the left and hot magenta on the right with sharp 45-degree PCB circuit traces",
+        None,
+    ),
+    "virtualboy": (
+        "VIRTUAL BOY",
+        "bold futuristic stereoscopic twin-V depth-prism circuit crest displaying ONLY the sharp geometric monogram 'VB' in hot magenta, molten laser-orange, and electric cyan",
+        "VB",
+    ),
+    "fds": (
+        "FAMICOM DISK",
+        "iconic circular retro-futuristic magnetic disc ring crest displaying ONLY the crisp geometric circuit monogram 'FDS'",
+        "FDS",
+    ),
+    "ps2": (
+        "PS2",
+        "iconic razor-sharp futuristic angular right-angle geometric monogram displaying ONLY 'PS2' built from sleek parallel electric-cyan and cobalt-magenta laser-carved circuit bars",
+        "PS2",
+    ),
+    "ps3": (
+        "PS3",
+        "iconic sleek sweeping curved cyber monogram displaying ONLY 'PS3' sculpted from glowing electric cyan, ultraviolet, and hot magenta laser circuit lines",
+        "PS3",
+    ),
+    "psp": (
+        "PSP",
+        "iconic ultra-wide sleek minimalist continuous-stroke futuristic monogram displaying ONLY 'PSP' etched in glowing cyan and magenta laser circuits",
+        "PSP",
+    ),
+    "psvita": (
+        "PS VITA",
+        "sleek streamlined cyber-wing crest displaying ONLY the bold futuristic circuit monogram 'VITA' accented by subtle diamond touch-grid traces",
+        "VITA",
+    ),
+    "genesis": (
+        "GENESIS",
+        "bold retro-futuristic horizontal double-line split-stripe cyber-ring crest displaying ONLY the iconic circuit monogram 'GEN'",
+        "GEN",
+    ),
+    "mastersystem": (
+        "MASTER SYSTEM",
+        "sharp angular geometric 8-bit diagonal-stripe grid crest displaying ONLY the bold circuit monogram 'SMS'",
+        "SMS",
+    ),
+    "gamegear": (
+        "GAME GEAR",
+        "iconic three-color overlapping tilted oval triad emblem (three crisp glowing intersecting tilted oval rings in electric cyan, hot magenta, and laser-gold sculpted from razor-sharp PCB circuit traces — pure 3-oval symbol ONLY, NO handheld)",
+        None,
+    ),
+    "segacd": (
+        "SEGA CD",
+        "glowing concentric optical laser disc ring crest crossed by the crisp futuristic circuit monogram 'CD'",
+        "CD",
+    ),
+    "sega32x": (
+        "SEGA 32X",
+        "bold aggressive high-voltage cyber-circuit emblem displaying ONLY '32X' with a glowing laser-spark X cross",
+        "32X",
+    ),
+    "mame": (
+        "ARCADE",
+        "bold chamfered hexagonal retro-arcade championship crest displaying ONLY the crisp neon laser-circuit monogram 'MAME'",
+        "MAME",
+    ),
+    "fbneo": (
+        "FINALBURN NEO",
+        "blazing molten-gold and hot-magenta cyber-phoenix flame shield crest displaying ONLY the crisp geometric monogram 'FBN' (pure flame emblem ONLY, NO joystick)",
+        "FBN",
+    ),
+    "neogeo": (
+        "NEO GEO",
+        "iconic bold interlocking twin golden-cyan geometric diamond emblem displaying ONLY the crisp futuristic monogram 'NG'",
+        "NG",
+    ),
+    "ngpc": (
+        "NEO GEO POCKET",
+        "sleek circular laser-circuit ring crest with twin interlocking diamond accents displaying ONLY the compact monogram 'NGP'",
+        "NGP",
+    ),
+    "tg16": (
+        "TURBOGRAFX-16",
+        "sleek high-speed diagonal turbo-chevron circuit emblem displaying ONLY the crisp geometric monogram 'TG16'",
+        "TG16",
+    ),
+    "tg-cd": (
+        "TURBOGRAFX-CD",
+        "sleek glowing concentric optical disc ring fused with a diagonal speed-chevron emblem displaying ONLY the crisp geometric monogram 'TGCD'",
+        "TGCD",
+    ),
+    "atari2600": (
+        "ATARI 2600",
+        "iconic symmetrical three-pillar outward-sweeping Fuji-mountain laser circuit crest paired cleanly above the compact bold geometric numeral '2600'",
+        "2600",
+    ),
+    "atari5200": (
+        "ATARI 5200",
+        "iconic symmetrical three-pillar outward-sweeping Fuji-mountain laser circuit crest paired cleanly above the compact bold geometric numeral '5200'",
+        "5200",
+    ),
+    "atari7800": (
+        "ATARI 7800",
+        "iconic symmetrical three-pillar outward-sweeping Fuji-mountain laser circuit crest paired cleanly above the compact bold geometric numeral '7800'",
+        "7800",
+    ),
+    "atarilynx": (
+        "ATARI LYNX",
+        "sleek angular cyber claw-slash speed crest displaying ONLY the crisp futuristic monogram 'LYNX'",
+        "LYNX",
+    ),
+    "wonderswancolor": (
+        "WONDERSWAN",
+        "graceful minimalist origami-geometric cyber-swan crest silhouette sculpted from razor-sharp electric cyan, hot magenta, and laser-gold 45-degree PCB circuit traces (pure swan symbol ONLY, NO handheld)",
+        None,
+    ),
+    "dos": (
+        "DOS",
+        "bold glowing retro command-prompt emblem displaying ONLY 'C:\\>' carved from razor-sharp electric cyan and molten laser-gold circuit traces (pure prompt emblem ONLY, NO monitor)",
+        "C:\\>",
+    ),
+    "c64": (
+        "COMMODORE 64",
+        "iconic geometric Commodore open-ring 'C=' emblem with twin horizontal glowing cyan and hot-magenta circuit speed-flag bars (pure C= symbol ONLY, NO keyboard)",
+        "C=",
     ),
 }
 
@@ -562,6 +775,28 @@ def make_icon_prompt(label: str, motif: str) -> str:
     )
 
 
+def make_logo_icon_prompt(label: str, motif: str, allow_glyphs: str | None = None) -> str:
+    if allow_glyphs is None:
+        constraints = "NEGATIVE CONSTRAINTS: Zero text, zero letters, zero words, zero numbers, zero watermarks."
+    else:
+        constraints = (
+            f"SPELLING & NEGATIVE CONSTRAINTS: Display ONLY the exact iconic monogram '{allow_glyphs}' "
+            "spelled PERFECTLY with zero typos, zero extra letters or numbers, zero taglines, zero "
+            "console hardware, and zero watermarks."
+        )
+    return (
+        f"Centered 1:1 square app emblem icon representing '{label}' for a high-tech retro gaming "
+        "handheld launcher. Render a single bold, clean, symmetrical, precision-engineered "
+        f"{motif}, strictly matching the laser-carved PCB circuit style, razor-sharp 45-degree and "
+        "90-degree traces, and neon palette of the reference image (electric cyan #00F0FF, hot magenta "
+        "#FF00AA, molten laser-gold #FF6B00 focal highlights, subtle ultraviolet #6A00FF accents). "
+        "CRITICAL BACKGROUND: Place the emblem centered with generous 14% pure empty margin on ALL four "
+        "sides on a 100% flat, pure solid pitch-black #000000 background (no outer frame box, no "
+        "ground shadow, no fog, no circular badge backdrop). "
+        f"{constraints}"
+    )
+
+
 def make_logo_prompt(wordmark: str, extra_style: str = "") -> str:
     style_bit = f" {extra_style.strip()}" if extra_style else ""
     return (
@@ -709,8 +944,10 @@ def build_task_list(builtin_folders: list[str], platforms: list[str]) -> list[As
             )
         )
 
+    hardware_hero_platforms = {"gc", "saturn", "dreamcast", "amiga", "xbox", "xbox360"}
     for pid in platforms:
         wordmark, motif = PLATFORM_MOTIFS.get(pid, (pid.upper(), f"classic retro console silhouette for {pid}"))
+        hero_motif = HARDWARE_ICON_OVERRIDES[pid][1] if pid in hardware_hero_platforms else motif
         base = f"smart_folders/by_platform/{pid}"
         tasks.append(
             AssetTask(
@@ -719,7 +956,7 @@ def build_task_list(builtin_folders: list[str], platforms: list[str]) -> list[As
                 kind="hero",
                 aspect_ratio="16:9",
                 image_size="2K",
-                oled_prompt=make_hero_prompt(wordmark, motif),
+                oled_prompt=make_hero_prompt(wordmark, hero_motif),
                 light_prompt=LIGHT_SUBSTRATE_RULES,
                 use_style_ref=True,
             )
@@ -827,6 +1064,33 @@ def build_task_list(builtin_folders: list[str], platforms: list[str]) -> list[As
                 fallback_aspect="16:9",
             )
         )
+    for pid, (wordmark, motif) in HARDWARE_ICON_OVERRIDES.items():
+        tasks.append(
+            AssetTask(
+                key=f"icon_variants/hardware/{pid}",
+                rel_path=f"icon_variants/hardware/{pid}/icon.png",
+                kind="icon_hardware",
+                aspect_ratio="1:1",
+                image_size="1K",
+                oled_prompt=make_icon_prompt(wordmark, motif),
+                light_prompt=LIGHT_TRANSPARENT_RULES,
+                use_style_ref=True,
+            )
+        )
+    for pid, (wordmark, motif, allow_glyphs) in LOGO_ICON_OVERRIDES.items():
+        light_extra = f" Keep the exact monogram '{allow_glyphs}' crisp and unchanged." if allow_glyphs is not None else ""
+        tasks.append(
+            AssetTask(
+                key=f"icon_variants/logo/{pid}",
+                rel_path=f"icon_variants/logo/{pid}/icon.png",
+                kind="icon_logo",
+                aspect_ratio="1:1",
+                image_size="1K",
+                oled_prompt=make_logo_icon_prompt(wordmark, motif, allow_glyphs),
+                light_prompt=LIGHT_TRANSPARENT_RULES + light_extra,
+                use_style_ref=True,
+            )
+        )
     return tasks
 
 
@@ -834,7 +1098,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default="gemini-nano-banana-3", help="Gemini image model ID")
     parser.add_argument("--workers", type=int, default=6, help="Parallel worker count")
-    parser.add_argument("--stage", choices=["all", "stage1", "folders", "fav_alts", "pods"], default="all")
+    parser.add_argument("--stage", choices=["all", "stage1", "folders", "fav_alts", "pods", "icon_variants"], default="all")
+    parser.add_argument("--icon-style", choices=["both", "hardware", "logo"], default="both", help="Filter icon_variants stage by style")
     parser.add_argument("--variant", choices=["both", "oled", "light"], default="both")
     parser.add_argument("--only", action="append", default=[], help="Generate only matching task key substring(s)")
     parser.add_argument("--force", action="store_true", help="Regenerate even if raw PNG exists")
@@ -859,6 +1124,13 @@ def main() -> int:
         tasks = [t for t in tasks if t.kind == "fav_alt"]
     elif args.stage == "pods":
         tasks = [t for t in tasks if t.kind == "pod"]
+    elif args.stage == "icon_variants":
+        if args.icon_style == "hardware":
+            tasks = [t for t in tasks if t.kind == "icon_hardware"]
+        elif args.icon_style == "logo":
+            tasks = [t for t in tasks if t.kind == "icon_logo"]
+        else:
+            tasks = [t for t in tasks if t.kind in ("icon_hardware", "icon_logo")]
     if args.only:
         tasks = [t for t in tasks if any(sub in t.key for sub in args.only)]
 
@@ -866,15 +1138,22 @@ def main() -> int:
         print("No tasks matched filters.")
         return 0
 
-    need_api = False
-    for t in tasks:
-        if t.kind == "fav_alt":
-            _, alt_id, fname = t.rel_path.split("/")
+    def _task_paths(task: AssetTask) -> tuple[Path, Path]:
+        if task.kind == "fav_alt":
+            _, alt_id, fname = task.rel_path.split("/")
             op = PROJECT_ROOT / "raw_assets" / "favorites_alternatives" / alt_id / "oled" / fname
             lp = PROJECT_ROOT / "raw_assets" / "favorites_alternatives" / alt_id / "light" / fname
-        else:
-            op = RAW_OLED / t.rel_path
-            lp = RAW_LIGHT / t.rel_path
+            return op, lp
+        if task.kind in ("icon_hardware", "icon_logo"):
+            _, style, pid, fname = task.rel_path.split("/")
+            op = PROJECT_ROOT / "raw_assets" / "icon_variants" / style / "oled" / pid / fname
+            lp = PROJECT_ROOT / "raw_assets" / "icon_variants" / style / "light" / pid / fname
+            return op, lp
+        return RAW_OLED / task.rel_path, RAW_LIGHT / task.rel_path
+
+    need_api = False
+    for t in tasks:
+        op, lp = _task_paths(t)
         if args.variant in ("both", "oled") and (args.force or not op.is_file()):
             need_api = True
         if args.variant in ("both", "light") and (args.force or not lp.is_file()):
@@ -892,17 +1171,9 @@ def main() -> int:
 
     def run_pair(task: AssetTask) -> None:
         nonlocal completed
-        if task.kind == "fav_alt":
-            _, alt_id, fname = task.rel_path.split("/")
-            oled_path = PROJECT_ROOT / "raw_assets" / "favorites_alternatives" / alt_id / "oled" / fname
-            oled_meta = oled_path.with_suffix(".meta.json")
-            light_path = PROJECT_ROOT / "raw_assets" / "favorites_alternatives" / alt_id / "light" / fname
-            light_meta = light_path.with_suffix(".meta.json")
-        else:
-            oled_path = RAW_OLED / task.rel_path
-            oled_meta = oled_path.with_suffix(".meta.json")
-            light_path = RAW_LIGHT / task.rel_path
-            light_meta = light_path.with_suffix(".meta.json")
+        oled_path, light_path = _task_paths(task)
+        oled_meta = oled_path.with_suffix(".meta.json")
+        light_meta = light_path.with_suffix(".meta.json")
 
         # 1. OLED
         if args.variant in ("both", "oled") or not oled_path.is_file():

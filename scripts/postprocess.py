@@ -690,10 +690,10 @@ def flood_fill_white_bg(arr: np.ndarray) -> np.ndarray:
     return visited
 
 
-def fit_and_center_rgba(rgba: Image.Image, out_w: int, out_h: int, pad_ratio: float) -> Image.Image:
+def fit_and_center_rgba(rgba: Image.Image, out_w: int, out_h: int, pad_ratio: float, crop_alpha_threshold: int = 12) -> Image.Image:
     arr = np.asarray(rgba, dtype=np.uint8)
     alpha = arr[:, :, 3]
-    ys, xs = np.where(alpha > 12)
+    ys, xs = np.where(alpha > crop_alpha_threshold)
     if ys.size > 0 and xs.size > 0:
         crop = rgba.crop((int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
     else:
@@ -719,6 +719,7 @@ def process_transparent_asset(
     out_w: int,
     out_h: int,
     pad_ratio: float,
+    crop_alpha_threshold: int = 12,
 ) -> dict[str, object]:
     with Image.open(raw_path) as im:
         rgb_img = im.convert("RGB")
@@ -765,7 +766,7 @@ def process_transparent_asset(
         rgb_u8[alpha_u8 == 0] = 0
 
     rgba = Image.fromarray(np.dstack([rgb_u8, alpha_u8]), mode="RGBA")
-    final = fit_and_center_rgba(rgba, out_w, out_h, pad_ratio=pad_ratio)
+    final = fit_and_center_rgba(rgba, out_w, out_h, pad_ratio=pad_ratio, crop_alpha_threshold=crop_alpha_threshold)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     final.save(out_path, format="PNG", optimize=True)
 
@@ -869,8 +870,39 @@ def main() -> int:
     parser.add_argument("--overlays-only", action="store_true", help="Only regenerate icon_overlays (default + badged platform overlays)")
     parser.add_argument("--heroes-only", action="store_true", help="Only regenerate unified wallpapers/external.png, all hero.png files (+ aliases & Fav alts), and preview.png")
     parser.add_argument("--pods-only", action="store_true", help="Only post-process the 7 Cocoon Pod icons & heroes")
+    parser.add_argument("--icon-variants-only", action="store_true", help="Only post-process raw_assets/icon_variants/{hardware,logo} icons to transparent 512x512 PNGs")
     parser.add_argument("--only-folder", action="append", default=[], help="Reprocess only matching smart folder path(s), reusing existing outputs elsewhere")
     args = parser.parse_args()
+
+    if args.icon_variants_only:
+        jobs: list[tuple[str, str, str, Path, Path]] = []
+        for style in ("hardware", "logo"):
+            for variant in ("oled", "light"):
+                v_raw_root = RAW_ROOT / "icon_variants" / style / variant
+                if not v_raw_root.is_dir():
+                    continue
+                for raw_p in sorted(v_raw_root.glob("*/icon.png")):
+                    pid = raw_p.parent.name
+                    out_p = BUILD_ROOT / "icon_variants" / style / variant / pid / "icon.png"
+                    jobs.append((style, variant, pid, raw_p, out_p))
+        if not jobs:
+            print("No raw icon_variants found under raw_assets/icon_variants/")
+            return 0
+
+        def _proc_icon_var(job: tuple[str, str, str, Path, Path]) -> tuple[str, str, str, dict[str, object]]:
+            style, variant, pid, raw_p, out_p = job
+            meta = process_transparent_asset(raw_p, out_p, variant, 512, 512, pad_ratio=0.08, crop_alpha_threshold=32)
+            return style, variant, pid, meta
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            done_items = list(pool.map(_proc_icon_var, jobs))
+        counts: dict[str, int] = {}
+        for style, variant, pid, meta in done_items:
+            key = f"{style}/{variant}"
+            counts[key] = counts.get(key, 0) + 1
+            print(f"[icon_var] {style}/{variant}/{pid}: size={meta['size']} opaque_pct={meta['opaque_pct']}%")
+        print(f"[ok] Post-processed {len(done_items)} icon_variants ({json.dumps(counts, sort_keys=True)})")
+        return 0
 
     profile = json.loads(PROFILE_PATH.read_text(encoding="utf-8"))
     top_w, top_h = int(profile["top_display"]["width"]), int(profile["top_display"]["height"])

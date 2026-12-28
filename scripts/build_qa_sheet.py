@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import html
 import json
 from pathlib import Path
@@ -84,12 +85,23 @@ FOLDER_LABELS: dict[str, str] = {
 }
 
 FAV_ALT_META: list[tuple[str, str, str]] = [
-    ("default_star", "Default: Star Crest", "Current active option — laser-carved five-pointed circuit star"),
-    ("alt1_crown", "Alt 1: Cyber Crown", "Faceted royal crown sculpted in gold, cyan & magenta circuitry"),
+    ("alt1_crown", "Active: Cyber Crown", "Current active default — faceted royal crown sculpted in gold, cyan & magenta circuitry"),
+    ("default_star", "Alt 0: Star Crest", "Original laser-carved five-pointed circuit star crest"),
     ("alt2_heart_core", "Alt 2: Laser Reactor Heart", "Crystalline geometric heart core with micro-circuit pulse arteries"),
     ("alt3_prismatic_diamond", "Alt 3: Prismatic Laser Diamond", "Multifaceted gemstone diamond carved by converging laser beams"),
     ("alt4_winged_shield", "Alt 4: Hall of Fame Winged Shield", "Hexagonal arcade crest shield flanked by laser-etched circuit wings"),
 ]
+
+POD_IDS: tuple[str, ...] = ("silk", "flutter", "leaflet", "log", "picnic", "settings", "random")
+POD_LABELS: dict[str, tuple[str, str]] = {
+    "silk": ("Silk Pod", "Theme & asset store cocoon"),
+    "flutter": ("Flutter Pod", "Quick companion / keypad hub"),
+    "leaflet": ("Leaflet Pod", "Guides, manual & notes"),
+    "log": ("Log Pod", "Playtime & session activity log"),
+    "picnic": ("Picnic Pod", "Screenshots & media gallery"),
+    "settings": ("Settings Pod", "Cocoon Shell system settings"),
+    "random": ("Random Pod", "Random game launcher tile"),
+}
 
 ASSET_GUIDE: list[dict[str, str]] = [
     {
@@ -333,12 +345,22 @@ def build_collages(builtins: list[str], platforms: list[str]) -> None:
         cb.save(QA_DIR / "qa_collage_overlay_badges.png", format="PNG", optimize=True)
 
 
-def img_tag(src: str, alt: str, path_label: str, dims: str, usage: str, extra_cls: str = "", alpha: bool = False) -> str:
+def img_tag(
+    src: str,
+    alt: str,
+    path_label: str,
+    dims: str,
+    usage: str,
+    extra_cls: str = "",
+    alpha: bool = False,
+    extra_attrs: str = "",
+) -> str:
     cls = f"zoomable {extra_cls}".strip()
     alpha_attr = ' data-alpha="1"' if alpha else ""
+    extra = f" {extra_attrs}" if extra_attrs else ""
     return (
         f'<img class="{html.escape(cls)}" src="{html.escape(src)}" alt="{html.escape(alt)}" '
-        f'loading="lazy"{alpha_attr} '
+        f'loading="lazy"{alpha_attr}{extra} '
         f'data-path="{html.escape(path_label)}" '
         f'data-dims="{html.escape(dims)}" '
         f'data-usage="{html.escape(usage)}">'
@@ -369,6 +391,25 @@ def build_html(builtins: list[str], platforms: list[str]) -> None:
     ]
     if (QA_DIR / "game_showcase_oled.png").is_file():
         nav_links.append(("#showcase", "Showcase"))
+    profile_data = json.loads(PROFILE_PATH.read_text(encoding="utf-8"))
+    alias_map: dict[str, str] = dict(profile_data.get("platform_aliases", {}))
+    alias_ids = [a for a in alias_map if a not in platforms]
+    all_plat_ids = platforms + alias_ids
+
+    iv_root = BUILD_ROOT / "icon_variants"
+    has_iv = (iv_root / "hardware").is_dir() and (iv_root / "logo").is_dir()
+    pods_present = [
+        pid for pid in POD_IDS if (BUILD_ROOT / "pods" / "laser-circuit-oled" / pid / "hero.png").is_file()
+    ]
+
+    nav_links = []
+    if has_iv:
+        nav_links.append(("#icon-variants", f"Icon Variants ({len(platforms)})"))
+    nav_links.append(("#how-it-works", "How It Works"))
+    if (QA_DIR / "game_showcase_oled.png").is_file():
+        nav_links.append(("#showcase", "Showcase"))
+    if pods_present:
+        nav_links.append(("#pods", f"Pods ({len(pods_present)})"))
     alts_present = [
         (aid, label, desc)
         for aid, label, desc in FAV_ALT_META
@@ -376,9 +417,6 @@ def build_html(builtins: list[str], platforms: list[str]) -> None:
     ]
     if alts_present:
         nav_links.append(("#favorites-alts", f"Favorites Alts ({len(alts_present)})"))
-    profile_data = json.loads(PROFILE_PATH.read_text(encoding="utf-8"))
-    alias_ids = [a for a in profile_data.get("platform_aliases", {}) if a not in platforms]
-    all_plat_ids = platforms + alias_ids
     nav_links.extend([
         ("#wallpapers", "Previews & Wallpapers"),
         ("#overlays", "Game Overlays & Mask"),
@@ -389,6 +427,86 @@ def build_html(builtins: list[str], platforms: list[str]) -> None:
     if device_shots:
         nav_links.append(("#device", "Live Thor Captures"))
     nav_html = "".join(f'<a href="{href}">{html.escape(lbl)}</a>' for href, lbl in nav_links)
+
+    # Helper to resolve Hardware / Logo / Original icon sources (following platform aliases)
+    def _resolve_icon_sources(pid: str, variant: str) -> tuple[str, str, str, bool, bool]:
+        canon = alias_map.get(pid, pid)
+        orig_rel = f"smart_folders/by_platform/{pid}/icon.png"
+        orig_src = f"../build/laser-circuit-{variant}/{orig_rel}"
+        hw_p = iv_root / "hardware" / variant / canon / "icon.png"
+        lg_p = iv_root / "logo" / variant / canon / "icon.png"
+        hw_exists = hw_p.is_file()
+        lg_exists = lg_p.is_file()
+        hw_src = f"../build/icon_variants/hardware/{variant}/{canon}/icon.png" if hw_exists else orig_src
+        lg_src = f"../build/icon_variants/logo/{variant}/{canon}/icon.png" if lg_exists else orig_src
+        return hw_src, lg_src, orig_src, hw_exists, lg_exists
+
+    # Section 0: Hardware vs. Logo Folder Icons — All 49 Platforms at a Glance
+    sec_icon_variants = ""
+    if has_iv:
+        iv_cards = []
+        hw_count = 0
+        logo_count = 0
+        shared_count = 0
+        for pid in platforms:
+            nice = FOLDER_LABELS.get(pid, pid.replace("_", " ").title())
+            hw_o, lg_o, _, has_hw, has_lg = _resolve_icon_sources(pid, "oled")
+            hw_l, lg_l, _, _, _ = _resolve_icon_sources(pid, "light")
+            if has_hw:
+                hw_count += 1
+            if has_lg:
+                logo_count += 1
+            if not has_hw and not has_lg:
+                shared_count += 1
+            if has_hw and has_lg:
+                kind_badge = '<span class="iv-badge badge-both">New HW + Logo</span>'
+                kind = "both-new"
+            elif has_hw:
+                kind_badge = '<span class="iv-badge badge-hw">New HW</span>'
+                kind = "new-hw"
+            elif has_lg:
+                kind_badge = '<span class="iv-badge badge-logo">New Logo</span>'
+                kind = "new-logo"
+            else:
+                kind_badge = '<span class="iv-badge badge-shared">Shared</span>'
+                kind = "shared"
+            search_key = f"{pid} {nice}".lower()
+            iv_cards.append(
+                f'<article class="iv-card" data-kind="{kind}" '
+                f'data-has-hw="{"1" if has_hw else "0"}" '
+                f'data-has-logo="{"1" if has_lg else "0"}" '
+                f'data-search="{html.escape(search_key)}">'
+                f'<div class="iv-head"><div><strong>{html.escape(nice)}</strong> <code>{html.escape(pid)}</code></div>{kind_badge}</div>'
+                f'<div class="iv-grid">'
+                f'<div class="iv-cell variant-oled oled-surface"><span class="iv-lbl">OLED HW</span><div class="alpha-box iv-box">'
+                + img_tag(hw_o, f"{nice} OLED Hardware icon", f"{pid} OLED Hardware icon", "512x512 RGBA", f"Hardware Edition icon for {nice} (OLED).", alpha=True)
+                + '</div></div>'
+                f'<div class="iv-cell variant-oled oled-surface"><span class="iv-lbl">OLED Logo</span><div class="alpha-box iv-box">'
+                + img_tag(lg_o, f"{nice} OLED Logo icon", f"{pid} OLED Logo icon", "512x512 RGBA", f"Logo Edition icon for {nice} (OLED).", alpha=True)
+                + '</div></div>'
+                f'<div class="iv-cell variant-light light-surface"><span class="iv-lbl">Light HW</span><div class="alpha-box iv-box">'
+                + img_tag(hw_l, f"{nice} Light Hardware icon", f"{pid} Light Hardware icon", "512x512 RGBA", f"Hardware Edition icon for {nice} (Light).", alpha=True)
+                + '</div></div>'
+                f'<div class="iv-cell variant-light light-surface"><span class="iv-lbl">Light Logo</span><div class="alpha-box iv-box">'
+                + img_tag(lg_l, f"{nice} Light Logo icon", f"{pid} Light Logo icon", "512x512 RGBA", f"Logo Edition icon for {nice} (Light).", alpha=True)
+                + '</div></div>'
+                f'</div></article>'
+            )
+        sec_icon_variants = (
+            '<section id="icon-variants">'
+            f'<h2>Hardware vs. Logo Folder Icons &mdash; All {len(platforms)} Platforms at a Glance</h2>'
+            '<p class="lead">Compare the two selectable <strong>v1.4.0</strong> Smart Folder icon editions side-by-side '
+            'in both OLED and Light. Click any icon to zoom in, or use the toolbar&rsquo;s <strong>Icon Pack</strong> '
+            'toggle to preview them inside the full Platform Folders list below.</p>'
+            '<div class="filter-bar" role="group" aria-label="Filter icon variants">'
+            f'<button type="button" data-iv-filter="all" aria-pressed="true">All ({len(platforms)})</button>'
+            f'<button type="button" data-iv-filter="hw" aria-pressed="false">New Hardware ({hw_count})</button>'
+            f'<button type="button" data-iv-filter="logo" aria-pressed="false">New Logo ({logo_count})</button>'
+            f'<button type="button" data-iv-filter="shared" aria-pressed="false">Shared Emblems ({shared_count})</button>'
+            '</div>'
+            f'<div class="iv-cards">{"".join(iv_cards)}</div>'
+            '</section>'
+        )
 
     # Section 1: Where & When Cocoon uses each asset
     guide_cards = "".join(
@@ -551,8 +669,8 @@ def build_html(builtins: list[str], platforms: list[str]) -> None:
         '<p class="lead">Cocoon renders every game tile in two steps: '
         '<strong>Layer 1</strong> clips the game cover art using <code>mask.png</code>; '
         '<strong>Layer 2</strong> draws <code>overlay.png</code> over the edges. '
-        f'Both variants populate <code>default/</code> + all {len(platforms)} platform folders '
-        f'(<strong>{oled_ov.get("folders_populated", 12)}</strong> directories each) with verified '
+        f'Both standalone modular packs include <strong>{oled_ov.get("badged_platforms", len(all_plat_ids))}</strong> '
+        f'per-platform chamfered corner-badge overlays (no shadowing <code>default/</code> folder) with verified '
         f'center 70% max alpha = <code>{oled_ov.get("center_70_max_alpha", 0)}</code> / '
         f'<code>{light_ov.get("center_70_max_alpha", 0)}</code>.</p>'
         '<div class="overlay-grid">'
@@ -627,15 +745,42 @@ def build_html(builtins: list[str], platforms: list[str]) -> None:
         + '</section>'
     )
 
-    def render_folder_section(sec_id: str, heading: str, lead: str, entries: list[tuple[str, str]]) -> str:
+    def render_folder_section(
+        sec_id: str,
+        heading: str,
+        lead: str,
+        entries: list[tuple[str, str]],
+        enable_icon_switch: bool = False,
+    ) -> str:
         cards = []
         for fid, rel in entries:
             nice = FOLDER_LABELS.get(fid, fid.replace("_", " ").title())
             hero_use = f"Full-screen top-display banner shown when highlighting or entering '{nice}', overriding wallpapers/external.png."
             icon_use = f"Transparent folder emblem shown on the bottom screen's Smart Folders grid/shelf for '{nice}'."
             logo_use = f"Transparent stylized wordmark layered over hero.png on the top screen for '{nice}'."
+            search_attr = f' data-search="{html.escape((fid + " " + nice).lower())}"' if enable_icon_switch else ""
+
+            if enable_icon_switch and has_iv:
+                o_hw, o_lg, o_orig, _, _ = _resolve_icon_sources(fid, "oled")
+                l_hw, l_lg, l_orig, _, _ = _resolve_icon_sources(fid, "light")
+                o_icon_src = o_hw
+                l_icon_src = l_hw
+                o_icon_attrs = (
+                    f'data-icon-switch="1" data-hw-src="{html.escape(o_hw)}" '
+                    f'data-logo-src="{html.escape(o_lg)}" data-orig-src="{html.escape(o_orig)}"'
+                )
+                l_icon_attrs = (
+                    f'data-icon-switch="1" data-hw-src="{html.escape(l_hw)}" '
+                    f'data-logo-src="{html.escape(l_lg)}" data-orig-src="{html.escape(l_orig)}"'
+                )
+            else:
+                o_icon_src = f"../build/laser-circuit-oled/{rel}/icon.png"
+                l_icon_src = f"../build/laser-circuit-light/{rel}/icon.png"
+                o_icon_attrs = ""
+                l_icon_attrs = ""
+
             cards.append(
-                f'<article class="folder-card">'
+                f'<article class="folder-card"{search_attr}>'
                 f'<div class="folder-head"><h3>{html.escape(nice)}</h3><code>{html.escape(rel)}/</code></div>'
                 f'<div class="grid-2">'
                 # OLED panel
@@ -648,7 +793,7 @@ def build_html(builtins: list[str], platforms: list[str]) -> None:
                 f'<div class="asset-slot">'
                 f'<span class="slot-lbl">Bottom Grid Icon &mdash; 512x512</span>'
                 f'<div class="alpha-box icon-box">'
-                + img_tag(f"../build/laser-circuit-oled/{rel}/icon.png", f"{nice} OLED icon", f"laser-circuit-oled/{rel}/icon.png", "512x512 RGBA", icon_use, alpha=True)
+                + img_tag(o_icon_src, f"{nice} OLED icon", f"laser-circuit-oled/{rel}/icon.png", "512x512 RGBA", icon_use, alpha=True, extra_attrs=o_icon_attrs)
                 + '</div></div>'
                 f'<div class="asset-slot">'
                 f'<span class="slot-lbl">Top Title Wordmark &mdash; 1024x256</span>'
@@ -665,7 +810,7 @@ def build_html(builtins: list[str], platforms: list[str]) -> None:
                 f'<div class="asset-slot">'
                 f'<span class="slot-lbl">Bottom Grid Icon &mdash; 512x512</span>'
                 f'<div class="alpha-box icon-box">'
-                + img_tag(f"../build/laser-circuit-light/{rel}/icon.png", f"{nice} Light icon", f"laser-circuit-light/{rel}/icon.png", "512x512 RGBA", icon_use, alpha=True)
+                + img_tag(l_icon_src, f"{nice} Light icon", f"laser-circuit-light/{rel}/icon.png", "512x512 RGBA", icon_use, alpha=True, extra_attrs=l_icon_attrs)
                 + '</div></div>'
                 f'<div class="asset-slot">'
                 f'<span class="slot-lbl">Top Title Wordmark &mdash; 1024x256</span>'
@@ -675,6 +820,49 @@ def build_html(builtins: list[str], platforms: list[str]) -> None:
                 f'</div></article>'
             )
         return f'<section id="{sec_id}"><h2>{html.escape(heading)}</h2><p class="lead">{html.escape(lead)}</p>{"".join(cards)}</section>'
+
+    # Cocoon Pods section
+    sec_pods = ""
+    if pods_present:
+        pod_cards = []
+        for pid in pods_present:
+            nice, desc = POD_LABELS.get(pid, (pid.title(), "Cocoon Pod tile"))
+            hero_use = f"Border-locked hero banner for {nice} ({top_dim})."
+            icon_use = f"Transparent Pod icon for {nice} (512x512 RGBA)."
+            logo_use = f"Name-only stylized wordmark logo for {nice} (1024x256 RGBA)."
+            pod_cards.append(
+                f'<article class="folder-card">'
+                f'<div class="folder-head"><h3>{html.escape(nice)}</h3>'
+                f'<span class="when-pill">{html.escape(desc)}</span>'
+                f'<code>pods/*/{html.escape(pid)}/</code></div>'
+                f'<div class="grid-2">'
+                f'<div class="variant-panel variant-oled oled-surface">'
+                f'<div class="asset-slot"><span class="slot-lbl">OLED &middot; Top Screen Hero &mdash; {top_dim}</span>'
+                + img_tag(f"../build/pods/laser-circuit-oled/{pid}/hero.png", f"{nice} OLED hero", f"pods/oled/{pid}/hero.png", f"{top_dim} RGB", hero_use)
+                + '</div><div class="sub-grid">'
+                f'<div class="asset-slot"><span class="slot-lbl">Icon</span><div class="alpha-box icon-box">'
+                + img_tag(f"../build/pods/laser-circuit-oled/{pid}/icon.png", f"{nice} OLED icon", f"pods/oled/{pid}/icon.png", "512x512 RGBA", icon_use, alpha=True)
+                + '</div></div><div class="asset-slot"><span class="slot-lbl">Wordmark Logo</span><div class="alpha-box logo-box">'
+                + img_tag(f"../build/pods/laser-circuit-oled/{pid}/logo.png", f"{nice} OLED logo", f"pods/oled/{pid}/logo.png", "1024x256 RGBA", logo_use, alpha=True)
+                + '</div></div></div></div>'
+                f'<div class="variant-panel variant-light light-surface">'
+                f'<div class="asset-slot"><span class="slot-lbl">Light &middot; Top Screen Hero &mdash; {top_dim}</span>'
+                + img_tag(f"../build/pods/laser-circuit-light/{pid}/hero.png", f"{nice} Light hero", f"pods/light/{pid}/hero.png", f"{top_dim} RGB", hero_use)
+                + '</div><div class="sub-grid">'
+                f'<div class="asset-slot"><span class="slot-lbl">Icon</span><div class="alpha-box icon-box">'
+                + img_tag(f"../build/pods/laser-circuit-light/{pid}/icon.png", f"{nice} Light icon", f"pods/light/{pid}/icon.png", "512x512 RGBA", icon_use, alpha=True)
+                + '</div></div><div class="asset-slot"><span class="slot-lbl">Wordmark Logo</span><div class="alpha-box logo-box">'
+                + img_tag(f"../build/pods/laser-circuit-light/{pid}/logo.png", f"{nice} Light logo", f"pods/light/{pid}/logo.png", "1024x256 RGBA", logo_use, alpha=True)
+                + '</div></div></div></div></div></article>'
+            )
+        sec_pods = (
+            '<section id="pods">'
+            f'<h2>Cocoon Pod Assets ({len(pods_present)} Pods)</h2>'
+            '<p class="lead">Manual extras packaged in <code>extras/laser-circuit-pod-icons-and-heroes.zip</code> '
+            'and staged on the Thor in <code>/sdcard/Download/LaserCircuitPods/</code>. Apply via <strong>Y / Edit</strong> on each Pod tile.</p>'
+            + "".join(pod_cards)
+            + '</section>'
+        )
 
     sec_builtins = render_folder_section(
         "builtins",
@@ -726,8 +914,9 @@ def build_html(builtins: list[str], platforms: list[str]) -> None:
     sec_platforms = render_folder_section(
         "platforms",
         f"Platform Smart Folders ({len(all_plat_ids)})",
-        "Per-system folders mapped by official Cocoon platform ID under smart_folders/by_platform/{id}/. Each pair mirrors identical silhouette geometry between OLED and Light.",
+        "Per-system folders mapped by official Cocoon platform ID under smart_folders/by_platform/{id}/. Use the Icon Pack toggle in the top toolbar to swap all platform grid icons live between Hardware, Logo, and Original v1.3.",
         [(pid, f"smart_folders/by_platform/{pid}") for pid in all_plat_ids],
+        enable_icon_switch=True,
     )
 
     sfx_preview = ("navigate", "select", "back", "folder_open", "launch", "error", "screen_swap", "retroachievements")
@@ -879,6 +1068,95 @@ def build_html(builtins: list[str], platforms: list[str]) -> None:
     color: #fff;
     box-shadow: inset 0 0 0 1px rgba(0,240,255,0.45);
   }}
+  .search-input {{
+    background: var(--surface);
+    color: var(--fg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 12px;
+    width: 175px;
+    outline: none;
+  }}
+  .search-input:focus {{ border-color: var(--cyan); }}
+  .filter-bar {{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 14px;
+  }}
+  .filter-bar button {{
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+  }}
+  .filter-bar button[aria-pressed="true"] {{
+    background: linear-gradient(90deg, rgba(0,240,255,0.2), rgba(255,0,170,0.2));
+    color: #fff;
+    border-color: var(--cyan);
+  }}
+  .iv-cards {{
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(390px, 1fr));
+    gap: 12px;
+  }}
+  .iv-card {{
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+  }}
+  .iv-head {{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 13px;
+  }}
+  .iv-head code {{ color: var(--muted); font-size: 11px; }}
+  .iv-badge {{
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 2px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }}
+  .badge-hw {{ background: rgba(0, 240, 255, 0.14); color: #67e8f9; border: 1px solid rgba(0, 240, 255, 0.4); }}
+  .badge-logo {{ background: rgba(255, 0, 170, 0.14); color: #f9a8d4; border: 1px solid rgba(255, 0, 170, 0.4); }}
+  .badge-both {{ background: rgba(255, 107, 0, 0.16); color: #fdba74; border: 1px solid rgba(255, 107, 0, 0.45); }}
+  .badge-shared {{ background: rgba(148, 163, 184, 0.14); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.35); }}
+  .iv-grid {{
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }}
+  body[data-view="oled"] .iv-grid,
+  body[data-view="light"] .iv-grid {{ grid-template-columns: repeat(2, 1fr); }}
+  .iv-cell {{
+    border-radius: 8px;
+    padding: 5px;
+    border: 1px solid var(--border);
+  }}
+  .iv-lbl {{
+    display: block;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--muted);
+    text-align: center;
+    margin-bottom: 4px;
+  }}
+  .light-surface .iv-lbl {{ color: #475569; }}
+  .iv-box {{ height: 76px; padding: 3px; }}
+  .iv-box img {{ width: 100%; height: 100%; object-fit: contain; }}
+  .is-hidden {{ display: none !important; }}
   nav.jump {{
     display: flex;
     flex-wrap: wrap;
@@ -1053,6 +1331,11 @@ def build_html(builtins: list[str], platforms: list[str]) -> None:
     justify-content: center;
   }}
   .alpha-box img {{ width: 100%; height: auto; object-fit: contain; }}
+  body[data-alpha-bg="theme"] {{ --alpha-bg: repeating-conic-gradient(#334155 0% 25%, #1e293b 0% 50%) 50% / 16px 16px; }}
+  body[data-alpha-bg="theme"] .oled-surface,
+  body[data-alpha-bg="theme"] .variant-oled {{ --alpha-bg: #000000; }}
+  body[data-alpha-bg="theme"] .light-surface,
+  body[data-alpha-bg="theme"] .variant-light {{ --alpha-bg: #f8f9fa; }}
   body[data-alpha-bg="checker"] {{ --alpha-bg: repeating-conic-gradient(#334155 0% 25%, #1e293b 0% 50%) 50% / 16px 16px; }}
   body[data-alpha-bg="black"] {{ --alpha-bg: #000000; }}
   body[data-alpha-bg="white"] {{ --alpha-bg: #f8f9fa; }}
@@ -1175,7 +1458,7 @@ def build_html(builtins: list[str], platforms: list[str]) -> None:
   }}
 </style>
 </head>
-<body data-view="both" data-alpha-bg="checker">
+<body data-view="both" data-alpha-bg="theme">
   <header class="toolbar">
     <div class="toolbar-top">
       <div class="brand">
@@ -1189,13 +1472,21 @@ def build_html(builtins: list[str], platforms: list[str]) -> None:
           <button type="button" data-set-view="oled" aria-pressed="false">OLED Only</button>
           <button type="button" data-set-view="light" aria-pressed="false">Light Only</button>
         </div>
+        <div class="btn-group" role="group" aria-label="Folder icon edition">
+          <span class="group-lbl">Icon Pack</span>
+          <button type="button" data-set-pack="hw" aria-pressed="true">Hardware</button>
+          <button type="button" data-set-pack="logo" aria-pressed="false">Logo</button>
+          <button type="button" data-set-pack="orig" aria-pressed="false">Original v1.3</button>
+        </div>
         <div class="btn-group" role="group" aria-label="Transparent PNG backdrop">
           <span class="group-lbl">Alpha BG</span>
-          <button type="button" data-set-alpha="checker" aria-pressed="true">Checker</button>
+          <button type="button" data-set-alpha="theme" aria-pressed="true">Match Theme</button>
+          <button type="button" data-set-alpha="checker" aria-pressed="false">Checker</button>
           <button type="button" data-set-alpha="black" aria-pressed="false">#000</button>
           <button type="button" data-set-alpha="white" aria-pressed="false">#F8F9FA</button>
           <button type="button" data-set-alpha="slate" aria-pressed="false">Slate</button>
         </div>
+        <input class="search-input" type="search" id="quick-filter" placeholder="Filter platforms..." aria-label="Filter platforms">
       </div>
     </div>
     <nav class="jump" aria-label="Section navigation">{nav_html}</nav>
@@ -1212,8 +1503,10 @@ def build_html(builtins: list[str], platforms: list[str]) -> None:
       <em>Click any image to zoom in.</em>
     </p>
 
+    {sec_icon_variants}
     {sec_guide}
     {sec_showcase}
+    {sec_pods}
     {sec_fav_alts}
     {sec_wallpapers}
     {sec_overlays}
@@ -1236,7 +1529,14 @@ def build_html(builtins: list[str], platforms: list[str]) -> None:
     (() => {{
       const body = document.body;
       const viewBtns = document.querySelectorAll('[data-set-view]');
+      const packBtns = document.querySelectorAll('[data-set-pack]');
       const alphaBtns = document.querySelectorAll('[data-set-alpha]');
+      const ivFilterBtns = document.querySelectorAll('[data-iv-filter]');
+      const searchInput = document.getElementById('quick-filter');
+      const switchableIcons = document.querySelectorAll('img[data-icon-switch="1"]');
+      const ivCards = document.querySelectorAll('.iv-card');
+      const platCards = document.querySelectorAll('#platforms .folder-card');
+      let currentIvFilter = 'all';
 
       viewBtns.forEach(btn => btn.addEventListener('click', () => {{
         const val = btn.dataset.setView;
@@ -1244,11 +1544,46 @@ def build_html(builtins: list[str], platforms: list[str]) -> None:
         viewBtns.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
       }}));
 
+      packBtns.forEach(btn => btn.addEventListener('click', () => {{
+        const pack = btn.dataset.setPack;
+        const key = pack === 'hw' ? 'hwSrc' : (pack === 'logo' ? 'logoSrc' : 'origSrc');
+        switchableIcons.forEach(img => {{
+          const next = img.dataset[key];
+          if (next) img.src = next;
+        }});
+        packBtns.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+      }}));
+
       alphaBtns.forEach(btn => btn.addEventListener('click', () => {{
         const val = btn.dataset.setAlpha;
         body.dataset.alphaBg = val;
         alphaBtns.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
       }}));
+
+      function applyFilters() {{
+        const q = (searchInput ? searchInput.value : '').trim().toLowerCase();
+        ivCards.forEach(card => {{
+          const matchesKind =
+            currentIvFilter === 'all' ||
+            (currentIvFilter === 'hw' && card.dataset.hasHw === '1') ||
+            (currentIvFilter === 'logo' && card.dataset.hasLogo === '1') ||
+            (currentIvFilter === 'shared' && card.dataset.hasHw === '0' && card.dataset.hasLogo === '0');
+          const matchesQuery = !q || (card.dataset.search || '').includes(q);
+          card.classList.toggle('is-hidden', !(matchesKind && matchesQuery));
+        }});
+        platCards.forEach(card => {{
+          const matchesQuery = !q || (card.dataset.search || '').includes(q);
+          card.classList.toggle('is-hidden', !matchesQuery);
+        }});
+      }}
+
+      ivFilterBtns.forEach(btn => btn.addEventListener('click', () => {{
+        currentIvFilter = btn.dataset.ivFilter || 'all';
+        ivFilterBtns.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+        applyFilters();
+      }}));
+
+      if (searchInput) searchInput.addEventListener('input', applyFilters);
 
       const dlg = document.getElementById('lightbox');
       const lbImg = document.getElementById('lb-img');
@@ -1267,6 +1602,8 @@ def build_html(builtins: list[str], platforms: list[str]) -> None:
         lbDims.textContent = img.dataset.dims ? '(' + img.dataset.dims + ')' : '';
         lbUsage.textContent = img.dataset.usage || '';
         lbStage.classList.toggle('is-alpha', img.dataset.alpha === '1');
+        lbStage.classList.toggle('oled-surface', Boolean(img.closest('.oled-surface, .variant-oled')));
+        lbStage.classList.toggle('light-surface', Boolean(img.closest('.light-surface, .variant-light')));
         if (typeof dlg.showModal === 'function') dlg.showModal();
         else dlg.setAttribute('open', '');
       }});
@@ -1284,17 +1621,23 @@ def build_html(builtins: list[str], platforms: list[str]) -> None:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--html-only", action="store_true", help="Only rebuild qa_captures/index.html without re-rendering PNG collages")
+    args = parser.parse_args()
+
     profile = json.loads(PROFILE_PATH.read_text(encoding="utf-8"))
     builtins = list(profile["builtin_folders"])
     platforms = list(profile["target_platforms"])
     QA_DIR.mkdir(parents=True, exist_ok=True)
-    build_overlay_previews()
-    build_collages(builtins, platforms)
+    if not args.html_only:
+        build_overlay_previews()
+        build_collages(builtins, platforms)
     build_html(builtins, platforms)
     print(f"[ok] Wrote {QA_DIR / 'index.html'}")
-    print(f"[ok] Wrote {QA_DIR / 'overlay_preview_oled.png'} and {QA_DIR / 'overlay_preview_light.png'}")
-    print(f"[ok] Wrote {QA_DIR / 'qa_collage_wallpapers_overlays.png'}")
-    print(f"[ok] Wrote {QA_DIR / 'qa_collage_smart_folders.png'}")
+    if not args.html_only:
+        print(f"[ok] Wrote {QA_DIR / 'overlay_preview_oled.png'} and {QA_DIR / 'overlay_preview_light.png'}")
+        print(f"[ok] Wrote {QA_DIR / 'qa_collage_wallpapers_overlays.png'}")
+        print(f"[ok] Wrote {QA_DIR / 'qa_collage_smart_folders.png'}")
     return 0
 
 
