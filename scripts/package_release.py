@@ -141,7 +141,7 @@ def write_json(path: Path, data: dict) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--author", default="bboti86", help="Author handle for theme.json & metadata.json")
-    parser.add_argument("--version", default="1.3.0", help="Release version string")
+    parser.add_argument("--version", default="1.5.0", help="Release version string")
     parser.add_argument("--hero-quality", type=int, default=90, help="WebP quality for 1920x1080 hero images")
     parser.add_argument("--asset-quality", type=int, default=92, help="WebP quality for icons, logos, overlays, wallpapers")
     parser.add_argument(
@@ -166,6 +166,14 @@ def main() -> int:
     builtin_aliases: dict[str, str] = dict(profile.get("builtin_aliases", {}))
     icon_var_root = BUILD_ROOT / "icon_variants"
     has_icon_variants = (icon_var_root / "hardware").is_dir() and (icon_var_root / "logo").is_dir()
+    dual_root = BUILD_ROOT / "dual_v150"
+    has_dual_v150 = (
+        (dual_root / "sf_heroes" / "oled").is_dir()
+        and (dual_root / "sf_heroes" / "light").is_dir()
+        and (dual_root / "light_icons" / "base").is_dir()
+    )
+    if has_dual_v150:
+        print(f"[info] Using dual_v150 prebuilt transparent heroes, Light icons & universal Pods from {dual_root}", flush=True)
 
     stage_root = BUILD_ROOT / "release_stage" / f"v{args.version}"
     if args.clean and stage_root.exists():
@@ -215,11 +223,25 @@ def main() -> int:
             shutil.copy2(ov_dir / "mask.png", dst_ov / "mask.png")
             conv_jobs.append((ov_dir / "overlay.png", dst_ov / "overlay.webp", args.asset_quality))
 
-        # Smart folders: hero/icon/logo PNG -> WebP
+        # Smart folders: hero/icon/logo PNG -> WebP (reuse verified dual_v150 WebPs when present)
         for p in sorted((src_v / "smart_folders").rglob("*.png")):
             rel = p.relative_to(src_v)
+            sf_rel_dir = p.relative_to(src_v / "smart_folders").parent
+            dst_webp = dst_v / rel.with_suffix(".webp")
+            if has_dual_v150 and p.name == "hero.png":
+                dual_h = dual_root / "sf_heroes" / v / sf_rel_dir / "hero.webp"
+                if dual_h.is_file():
+                    dst_webp.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(dual_h, dst_webp)
+                    continue
+            if has_dual_v150 and v == "light" and p.name == "icon.png":
+                dual_i = dual_root / "light_icons" / "base" / sf_rel_dir / "icon.webp"
+                if dual_i.is_file():
+                    dst_webp.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(dual_i, dst_webp)
+                    continue
             q = args.hero_quality if p.name == "hero.png" else args.asset_quality
-            conv_jobs.append((p, dst_v / rel.with_suffix(".webp"), q))
+            conv_jobs.append((p, dst_webp, q))
 
         # Selectable icon variants (Hardware & Logo) -> WebP
         if has_icon_variants:
@@ -228,7 +250,14 @@ def main() -> int:
                 iv_dst = stage_root / f"icon_variants_{style}_{v}"
                 if iv_src.is_dir():
                     for p in sorted(iv_src.glob("*/icon.png")):
-                        conv_jobs.append((p, iv_dst / p.parent.name / "icon.webp", args.asset_quality))
+                        dst_webp = iv_dst / p.parent.name / "icon.webp"
+                        if has_dual_v150 and v == "light":
+                            dual_vi = dual_root / "light_icons" / style / p.parent.name / "icon.webp"
+                            if dual_vi.is_file():
+                                dst_webp.parent.mkdir(parents=True, exist_ok=True)
+                                shutil.copy2(dual_vi, dst_webp)
+                                continue
+                        conv_jobs.append((p, dst_webp, args.asset_quality))
 
     # Pods conversion
     pods_stage = stage_root / "extras_pods"
@@ -246,6 +275,11 @@ def main() -> int:
                 conv_jobs.append((pdir / "icon.png", pods_stage / v / pid / "icon.webp", args.asset_quality))
             if (pdir / "logo.png").is_file():
                 conv_jobs.append((pdir / "logo.png", pods_stage / v / pid / "logo.webp", args.asset_quality))
+    if has_dual_v150 and (dual_root / "pods").is_dir():
+        dual_pods_dst = pods_stage / "dual"
+        if dual_pods_dst.exists():
+            shutil.rmtree(dual_pods_dst)
+        shutil.copytree(dual_root / "pods", dual_pods_dst)
 
     # Favorites alternatives conversion
     favs_stage = stage_root / "extras_favorites"
@@ -307,6 +341,11 @@ def main() -> int:
                 sf_prev = QA_DIR / ("qa_collage_icons_hardware.png" if style == "hardware" else "qa_collage_icons_logo_1.png")
                 shutil.copy2(sf_prev if sf_prev.is_file() else wroot / "preview.png", stage_src / "preview.png")
                 sf_cnt = sum(1 for p in (stage_src / "smart_folders").rglob("*") if p.is_file())
+                sf_desc_suffix = (
+                    "with transparent RGBA heroes floating over live 30 FPS animated wallpapers, high-contrast dark-titanium & jewel Light grid icons, redesigned PS2/PS3/Unplayed/Shortcut, and Cyber Crown Favorites (Full WebP)."
+                    if has_dual_v150
+                    else "with pixel-locked PCB hero borders, orbiting laser sparks, redesigned PS2, and Cyber Crown Favorites (Full WebP)."
+                )
                 write_json(
                     stage_src / "metadata.json",
                     {
@@ -315,7 +354,7 @@ def main() -> int:
                         "author": args.author,
                         "category": "smart_folders",
                         "version": args.version,
-                        "description": f"74 Smart Folders ({style_label} Icon Edition: {style_desc}) with pixel-locked PCB hero borders, orbiting laser sparks, redesigned PS2, and Cyber Crown Favorites (Full WebP).",
+                        "description": f"74 Smart Folders ({style_label} Icon Edition: {style_desc}) {sf_desc_suffix}",
                         "file_count": sf_cnt,
                         "settings": None,
                     },
@@ -466,11 +505,18 @@ def main() -> int:
     # 4. Extras packs (Pods + Favorites alternatives + docs + SHA256SUMS)
     if pods_stage.is_dir():
         (pods_stage / "HOW_TO_APPLY_PODS.txt").write_text(
-            "Laser Circuit Pod Icons & Heroes (OLED + Light, Full WebP)\n"
-            "==========================================================\n"
-            "Cocoon Shell does not yet expose an automatic theme slot for Pod tiles.\n"
-            "To style your Pods (Silk, Flutter, Leaflet, Log, Picnic, Settings, Random):\n"
-            "1. Copy oled/ and light/ to your device (e.g. /sdcard/Download/LaserCircuitPods/).\n"
+            "Laser Circuit Pod Icons & Heroes (Dual + OLED + Light, Full WebP)\n"
+            "=================================================================\n"
+            "Cocoon Shell stores Pod media in one shared folder across presets.\n"
+            "RECOMMENDED: Use dual/ (Settings, Silk, Flutter, Leaflet, Log, Picnic, Random)!\n"
+            "  - dual/<pod>/hero.webp: transparent 1920x1080 RGBA emblem that floats right\n"
+            "    over your LIVE animated OLED or Light wallpaper (zero border jump).\n"
+            "  - dual/<pod>/icon.webp: dark-titanium metallic icon with vivid neon core\n"
+            "    that reads boldly on both #000000 OLED and #F8F9FA Light.\n"
+            "  - dual/<pod>/logo.webp: crisp wordmark tuned for both dark & light screens.\n"
+            "Mode-specific opaque sets are also included under oled/ and light/.\n\n"
+            "How to apply:\n"
+            "1. Copy dual/ (or oled/ / light/) to your device (e.g. /sdcard/Download/LaserCircuitPods/).\n"
             "2. Highlight any Pod on the Cocoon home screen and press Y / Edit.\n"
             "3. Set custom Icon -> <pod>/icon.webp, Hero -> <pod>/hero.webp, and Logo -> <pod>/logo.webp.\n",
             encoding="utf-8",
@@ -504,7 +550,7 @@ def main() -> int:
   - Light White: Iridescent Cyan `#0099CC`, Coral Magenta `#E11D74`, Amber `#EA580C`
 
 ## Asset Provenance / AI Disclosure
-- **Visual Artwork (wallpapers, clean base frames, smart folder icons/heroes/logos, overlay frames, Pod icons/heroes):** Generated with **Google Gemini Nano Banana 3** (`gemini-nano-banana-3`), then post-processed, black-crushed, matted, border-locked, badge-stamped, and WebP-encoded via custom Python scripts (Pillow / NumPy).
+- **Visual Artwork (wallpapers, clean base frames, smart folder icons/heroes/logos, overlay frames, Pod icons/heroes):** Generated with **Google Gemini Nano Banana 3** (`gemini-nano-banana-3`), then post-processed, black-crushed, matted, border-locked, badge-stamped, dual-mode tuned (transparent RGBA heroes, dark-titanium & jewel-tone Light icons), and WebP-encoded via custom Python scripts (Pillow / NumPy).
 - **Animated Video Wallpapers (`external.mp4`, `main.mp4`):** Procedurally synthesized in Python over spark-free canonical frames and encoded with **FFmpeg (`libx264`, High@L4.1, `yuv420p` BT.709, 30 FPS)**.
 - **Background Music (`music/track.mp3`):** 100% instrumental sci-fi industrial loops generated with **Google Lyria 4** (`lyria-4`).
 - **UI Sound Effects (`sounds/*.wav`, 22 files):** Procedurally synthesized in Python (44.1 kHz 16-bit stereo WAV DSP).
@@ -524,16 +570,18 @@ PlayStation, PS2, PSP, PS Vita, Nintendo, NES, SNES, Game Boy, GBA, NDS, 3DS, N6
 Author: **`{args.author}`**
 
 ## Highlights
+- **NEW (`v1.5.0`) — Transparent Smart-Folder Heroes (All 74 OLED + 74 Light):** Outer static PCB borders are cleanly removed (`1920×1080` RGBA WebP, zero corner leak) so your **live 30 FPS animated top wallpaper** keeps moving seamlessly behind every smart-folder emblem and wordmark!
+- **NEW (`v1.5.0`) — High-Contrast Dark-Titanium & Jewel Light Icons (All 117):** Light-mode grid icons are upgraded with bold dark-titanium metallic shells (solid hardware/consoles/controllers + self-transformed `atari2600`/`atarilynx` with zero ghosting) and crisp dark-outlined jewel tones (`scummvm`, `adobeflash`, `dreamcast`, thin Logo marks) so bottom-screen icons pop off `#F8F9FA` white.
+- **NEW (`v1.5.0`) — Universal Dual-Mode Pods (`extras/` → `dual/`):** All 7 Pods (`settings`, `silk`, `flutter`, `leaflet`, `log`, `picnic`, `random`) now include a universal `dual/` set — transparent heroes + sealed dark-titanium icons + dual-contrast logos — perfect for switching between **`OLED`** and **`light`** Cocoon Presets without swapping shared Pod files!
 - **Dual Mirrored Variants:** True `#000000` OLED Black & crisp Alabaster Light White.
-- **NEW — Selectable Hardware & Logo Smart Folder Icon Packs:** Two consistent grid-icon editions per variant (while keeping the same pixel-locked Heroes & wordmark Logos):
+- **Selectable Hardware & Logo Smart Folder Icon Editions:** Two consistent grid-icon editions per variant (keeping identical Heroes & wordmark Logos):
   - **Hardware Edition:** Physical consoles, computers, & arcade cabinets (`GameCube`, `Dreamcast`, `Saturn`, `PS1`, `Xbox`, `Xbox 360`, `Amiga 500`, `FBNeo` candy-cab) + classic controllers; zero mixed brand logos.
   - **Logo Edition:** Iconic brand symbols & razor-sharp monogram crests across 35 platforms (`Switch` Joy-Con snap mark, 3D `N64` N-cube, `SNES` 4-button diamond, `Game Gear` triad ovals, `WonderSwan` origami swan, `C=`, `C:\\>`, `GBA`, `PS2`, `PS3`, `PSP`, `VITA`, Atari Fuji crests, and more).
-- **Full WebP Optimization:** Smart Folders (`hero.webp`, `icon.webp`, `logo.webp`), overlays (`overlay.webp` + tiny `mask.png`), and static wallpapers (`external.webp`, `main.webp`) verified live on AYN Thor — **~75–85% smaller** with zero visible quality loss.
+- **Full WebP Optimization:** Smart Folders (`hero.webp`, `icon.webp`, `logo.webp`), overlays (`overlay.webp` + tiny `mask.png`), and static wallpapers (`external.webp`, `main.webp`) verified live on AYN Thor. *(Note: RGBA transparent heroes carry an alpha stream, so smart-folder packs are ~`8.5–11.4 MB` larger than `v1.4.0`'s opaque heroes.)*
 - **Seamless 30 FPS Animated Wallpapers:** Dual-screen H.264 loops (`external.mp4` + `main.mp4`, ~1.4–2.0 MiB each) with trace-masked current waves, 8 comet pulse dots, and 2 orbiting laser beams.
-- **Pixel-Locked Hero Borders + Orbiting Sparks:** Every Smart Folder hero (56 unique + 18 aliases) and Pod hero shares the exact same outer PCB frame with moving sparks/beams.
 - **60 Chamfered Per-Platform Corner Badges:** Delivered cleanly as standalone modular packs (no shadowing `default/` folder).
 - **Custom Sci-Fi Industrial Audio:** Google Lyria 4 instrumental BGM (with built-in `"settings"` playlist block in `metadata.json`) + all 22 official Cocoon UI SFX per variant.
-- **Redesigned PS2 & Cyber Crown Favorites:** DualShock 2 + horizontal PS2 monolith, `alt1_crown` active (4 alternates in `extras/`), plus 7 matching **Cocoon Pod icons, heroes & wordmark logos** in `extras/`.
+- **Redesigned PS2, PS3, Unplayed, Shortcut & Cyber Crown Favorites:** DualShock 2 + horizontal PS2, DualShock 3 + curved-top PS3, Play-button standby ring Unplayed, launch-arrow Shortcut, `alt1_crown` Favorites active (4 alternates in `extras/`).
 
 ## Bundle Inventory
 {table_md}
