@@ -1,4 +1,4 @@
-# Credits & Disclosure — Laser Circuit Cocoon Shell Theme v1.5.0
+# Credits & Disclosure — Laser Circuit Cocoon Shell Theme v1.5.1
 
 - **Author / Creator:** `bboti86`
 - **Target Frontend:** Cocoon Shell (`rip.moth.cocoonshell`), dual-screen optimized (tested on AYN Thor `1920×1080` + `1240×1080`)

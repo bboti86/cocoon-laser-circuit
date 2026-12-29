@@ -1,4 +1,4 @@
-# Laser Circuit — Dual-Variant Cocoon Shell Theme (v1.5.0)
+# Laser Circuit — Dual-Variant Cocoon Shell Theme (v1.5.1)
 
 Author: **`bboti86`** · Target: **Cocoon Shell (`rip.moth.cocoonshell`)** · Dual-screen tuned for **AYN Thor (`1920×1080` + `1240×1080`)**
 
@@ -11,6 +11,7 @@ A precision-engineered PCB / laser-carved electric circuit theme in two mirrored
 | ![Laser Circuit OLED Preview](docs/preview_oled.webp) | ![Laser Circuit Light Preview](docs/preview_light.webp) |
 
 ## Highlights
+- **NEW (`v1.5.1`) — Full `theme.json` Spec Compliance:** `#AARRGGBB` hex shadows (no CSS `rgba()`), 17-key Glass / animated corner-cursor / dock `settings`, `website` & `credits` metadata, uppercase `OLED`/`LIGHT` `theme_mode`, and clean audio-free `static-lite` manifests.
 - **NEW (`v1.5.0`) — Transparent Smart-Folder Heroes (All 74 OLED + 74 Light):** Outer static PCB borders are cleanly removed (`1920×1080` RGBA WebP, zero corner leak) so your **live 30 FPS animated top wallpaper** keeps moving seamlessly behind every smart-folder emblem and wordmark!
 - **NEW (`v1.5.0`) — High-Contrast Dark-Titanium & Jewel Light Icons (All 117):** Light-mode grid icons are upgraded with bold dark-titanium metallic shells (including zero-ghosting self-transforms on `atari2600` & `atarilynx`) and crisp dark-outlined jewel tones (`scummvm`, `adobeflash`, `dreamcast`, thin Logo marks) so bottom-screen icons pop off `#F8F9FA` white.
 - **NEW (`v1.5.0`) — Universal Dual-Mode Pods (`extras` → `dual/`):** All 7 Pods (`silk`, `flutter`, `leaflet`, `log`, `picnic`, `settings`, `random`) include a universal `dual/` set — transparent heroes + sealed dark-titanium icons + dual-contrast logos — built for instant switching between **`OLED`** and **`light`** Cocoon Presets without swapping shared Pod files!
@@ -40,15 +41,15 @@ A precision-engineered PCB / laser-carved electric circuit theme in two mirrored
 | :---: | :---: | :---: |
 | ![Hardware Edition Icons](docs/icons_hardware.webp) | ![Logo Edition Icons 1/2](docs/icons_logo_1.webp) | ![Logo Edition Icons 2/2](docs/icons_logo_2.webp) |
 
-## Download & Install (`v1.5.0`)
+## Download & Install (`v1.5.1`)
 
-Grab the prebuilt packages from [**GitHub Releases — v1.5.0**](https://github.com/bboti86/cocoon-laser-circuit/releases/tag/v1.5.0):
+Grab the prebuilt packages from [**GitHub Releases — v1.5.1**](https://github.com/bboti86/cocoon-laser-circuit/releases/tag/v1.5.1):
 
 ### Option A: Standalone Sideload (`Import ZIP`, fastest)
-1. Download from Release `v1.5.0`:
-   - Full animated themes (**Hardware Edition**): `laser-circuit-oled-v1.5.0-hardware-all-in-one.zip` or `laser-circuit-light-v1.5.0-hardware-all-in-one.zip`
-   - Full animated themes (**Logo Edition**): `laser-circuit-oled-v1.5.0-logo-all-in-one.zip` or `laser-circuit-light-v1.5.0-logo-all-in-one.zip`
-   - Lightweight static wallpapers only: `laser-circuit-oled-v1.5.0-static-lite.zip` or `laser-circuit-light-v1.5.0-static-lite.zip`
+1. Download from Release `v1.5.1`:
+   - Full animated themes (**Hardware Edition**): `laser-circuit-oled-v1.5.1-hardware-all-in-one.zip` or `laser-circuit-light-v1.5.1-hardware-all-in-one.zip`
+   - Full animated themes (**Logo Edition**): `laser-circuit-oled-v1.5.1-logo-all-in-one.zip` or `laser-circuit-light-v1.5.1-logo-all-in-one.zip`
+   - Lightweight static wallpapers only: `laser-circuit-oled-v1.5.1-static-lite.zip` or `laser-circuit-light-v1.5.1-static-lite.zip`
 2. Transfer the ZIP to your handheld.
 3. Open **Cocoon Settings → Personalization → Theme → Import ZIP**.
 
@@ -109,6 +110,6 @@ cp .env.example .env   # add your own GEMINI_API_KEY and THOR_ADB_TARGET (gitign
 - `package_themes.py` / `package_release.py` — Builds local test bundles and the full Scenario C WebP release suite with checksums and release notes.
 
 ## Documentation & Credits
-- [RELEASE_NOTES.md](RELEASE_NOTES.md) — v1.5.0 inventory, Silk Pod linking steps, and sideloading instructions.
+- [RELEASE_NOTES.md](RELEASE_NOTES.md) — v1.5.1 inventory, Silk Pod linking steps, and sideloading instructions.
 - [CREDITS.md](CREDITS.md) — AI provenance disclosure and trademark notice.
 - [SHA256SUMS.txt](SHA256SUMS.txt) — Integrity checksums for all release ZIPs.

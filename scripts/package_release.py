@@ -77,6 +77,7 @@ def make_theme_json(
     version: str,
     animated: bool,
     asset_refs: list[dict[str, str]] | None,
+    include_audio: bool = True,
 ) -> dict:
     base = copy.deepcopy(btj.OLED_CONFIG if variant == "oled" else btj.LIGHT_CONFIG)
     base["author"] = author
@@ -87,8 +88,24 @@ def make_theme_json(
     else:
         base["wallpaper_external"] = "external.webp"
         base["wallpaper_main"] = "main.webp"
-        base["description"] = base["description"].replace(
-            "with seamless 30 FPS animated laser wallpapers, ", "with static WebP laser wallpapers, "
+        if include_audio:
+            base["description"] = base["description"].replace(
+                "with seamless 30 FPS animated laser wallpapers, ", "with static WebP laser wallpapers, "
+            )
+    if not include_audio:
+        for audio_key in (
+            "music_mode",
+            "music_playlist",
+            "music_playback_mode",
+            "sfx_volume",
+            "music_volume",
+            "jingle_volume",
+        ):
+            base.pop(audio_key, None)
+        base["description"] = (
+            "Pure OLED Black (#000000) laser-carved electric circuit theme with static WebP dual-screen wallpapers."
+            if variant == "oled"
+            else "Crisp Alabaster Light laser-etched iridescent circuit theme with static WebP dual-screen wallpapers."
         )
     if asset_refs is None:
         base.pop("asset_refs", None)
@@ -141,7 +158,7 @@ def write_json(path: Path, data: dict) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--author", default="bboti86", help="Author handle for theme.json & metadata.json")
-    parser.add_argument("--version", default="1.5.0", help="Release version string")
+    parser.add_argument("--version", default="1.5.1", help="Release version string")
     parser.add_argument("--hero-quality", type=int, default=90, help="WebP quality for 1920x1080 hero images")
     parser.add_argument("--asset-quality", type=int, default=92, help="WebP quality for icons, logos, overlays, wallpapers")
     parser.add_argument(
@@ -499,7 +516,10 @@ def main() -> int:
         (stage_src / "wallpapers").mkdir(parents=True, exist_ok=True)
         shutil.copy2(wroot / "wallpapers" / "external.webp", stage_src / "wallpapers" / "external.webp")
         shutil.copy2(wroot / "wallpapers" / "main.webp", stage_src / "wallpapers" / "main.webp")
-        write_json(stage_src / "theme.json", make_theme_json(v, args.author, args.version, animated=False, asset_refs=None))
+        write_json(
+            stage_src / "theme.json",
+            make_theme_json(v, args.author, args.version, animated=False, asset_refs=None, include_audio=False),
+        )
         _record("standalone", out_root / "standalone" / f"{lite_name}.zip", "theme.json")
 
     # 4. Extras packs (Pods + Favorites alternatives + docs + SHA256SUMS)
@@ -570,6 +590,7 @@ PlayStation, PS2, PSP, PS Vita, Nintendo, NES, SNES, Game Boy, GBA, NDS, 3DS, N6
 Author: **`{args.author}`**
 
 ## Highlights
+- **NEW (`v1.5.1`) — Full Cocoon `theme.json` Spec Compliance:** Converted all 3 `rgba(...)` shadow colors to `#AARRGGBB` hex (`#5900F0FF`, `#CCFFFFFF`, `#1F0F172A`), expanded `settings` to all 17 verified official keys (Glass material, animated corner cursor, dock shape, corner hints), added `website` & `credits` metadata, uppercase `OLED`/`LIGHT` `theme_mode`, and stripped missing audio keys from `static-lite` manifests.
 - **NEW (`v1.5.0`) — Transparent Smart-Folder Heroes (All 74 OLED + 74 Light):** Outer static PCB borders are cleanly removed (`1920×1080` RGBA WebP, zero corner leak) so your **live 30 FPS animated top wallpaper** keeps moving seamlessly behind every smart-folder emblem and wordmark!
 - **NEW (`v1.5.0`) — High-Contrast Dark-Titanium & Jewel Light Icons (All 117):** Light-mode grid icons are upgraded with bold dark-titanium metallic shells (solid hardware/consoles/controllers + self-transformed `atari2600`/`atarilynx` with zero ghosting) and crisp dark-outlined jewel tones (`scummvm`, `adobeflash`, `dreamcast`, thin Logo marks) so bottom-screen icons pop off `#F8F9FA` white.
 - **NEW (`v1.5.0`) — Universal Dual-Mode Pods (`extras/` → `dual/`):** All 7 Pods (`settings`, `silk`, `flutter`, `leaflet`, `log`, `picnic`, `random`) now include a universal `dual/` set — transparent heroes + sealed dark-titanium icons + dual-contrast logos — perfect for switching between **`OLED`** and **`light`** Cocoon Presets without swapping shared Pod files!
