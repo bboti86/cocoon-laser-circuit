@@ -58,6 +58,13 @@ def zip_dir(src_dir: Path, out_zip: Path, require_root_file: str) -> tuple[int, 
         names = zf.namelist()
         if require_root_file not in names:
             raise RuntimeError(f"{require_root_file} missing at root of {out_zip}")
+        if require_root_file == "metadata.json":
+            allowed_prefixes = ("smart_folders/", "icon_overlays/", "sounds/", "music/")
+            for n in names:
+                if n == "metadata.json":
+                    continue
+                if n == "preview.png" or "/" not in n or not n.startswith(allowed_prefixes):
+                    raise RuntimeError(f"Unsupported path in modular asset pack {out_zip}: {n}")
         if any(n.startswith("icon_overlays/default/") for n in names):
             raise RuntimeError(f"Forbidden icon_overlays/default/ found in {out_zip}")
     return count, out_zip.stat().st_size
@@ -355,8 +362,6 @@ def main() -> int:
                     builtin_aliases,
                 )
                 print(f"[icon-var] {sf_key}: applied {rep_cnt} icon overrides (incl. aliases)", flush=True)
-                sf_prev = QA_DIR / ("qa_collage_icons_hardware.png" if style == "hardware" else "qa_collage_icons_logo_1.png")
-                shutil.copy2(sf_prev if sf_prev.is_file() else wroot / "preview.png", stage_src / "preview.png")
                 sf_cnt = sum(1 for p in (stage_src / "smart_folders").rglob("*") if p.is_file())
                 sf_desc_suffix = (
                     "with transparent RGBA heroes floating over live 30 FPS animated wallpapers, high-contrast dark-titanium & jewel Light grid icons, redesigned PS2/PS3/Unplayed/Shortcut, and Cyber Crown Favorites (Full WebP)."
@@ -384,7 +389,6 @@ def main() -> int:
             sf_id = silk_id_map.get(sf_key, sf_key)
             stage_src = stage_root / "silk" / sf_key
             shutil.copytree(wroot / "smart_folders", stage_src / "smart_folders")
-            shutil.copy2(wroot / "preview.png", stage_src / "preview.png")
             sf_cnt = sum(1 for p in (stage_src / "smart_folders").rglob("*") if p.is_file())
             write_json(
                 stage_src / "metadata.json",
@@ -407,8 +411,6 @@ def main() -> int:
         ov_id = silk_id_map.get(ov_key, ov_key)
         stage_src = stage_root / "silk" / ov_key
         shutil.copytree(wroot / "icon_overlays", stage_src / "icon_overlays")
-        ov_prev = QA_DIR / "qa_collage_overlay_badges.png"
-        shutil.copy2(ov_prev if ov_prev.is_file() else wroot / "preview.png", stage_src / "preview.png")
         ov_cnt = sum(1 for p in (stage_src / "icon_overlays").rglob("*") if p.is_file())
         write_json(
             stage_src / "metadata.json",
@@ -431,7 +433,6 @@ def main() -> int:
         snd_id = silk_id_map.get(snd_key, snd_key)
         stage_src = stage_root / "silk" / snd_key
         shutil.copytree(wroot / "sounds", stage_src / "sounds")
-        shutil.copy2(wroot / "preview.png", stage_src / "preview.png")
         snd_cnt = sum(1 for p in (stage_src / "sounds").rglob("*") if p.is_file())
         write_json(
             stage_src / "metadata.json",
@@ -454,7 +455,6 @@ def main() -> int:
         mus_id = silk_id_map.get(mus_key, mus_key)
         stage_src = stage_root / "silk" / mus_key
         shutil.copytree(wroot / "music", stage_src / "music")
-        shutil.copy2(wroot / "preview.png", stage_src / "preview.png")
         mus_cnt = sum(1 for p in (stage_src / "music").rglob("*") if p.is_file())
         write_json(
             stage_src / "metadata.json",
